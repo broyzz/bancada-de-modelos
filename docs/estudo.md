@@ -257,6 +257,60 @@ with patch("httpx.post", return_value=mock):
 2. Por que o custo do Ollama é sempre `None` no resultado?
 3. O que o Ollama retorna nos campos `prompt_eval_count` e `eval_count`?
 
+### Tarefa 7 — Streaming
+
+**Arquivos criados/modificados:**
+- `src/bancada_de_modelos/extrator.py` — `extrair_stream`, `_stream_gemini`, `_stream_ollama`
+- `src/bancada_de_modelos/main.py` — rota `POST /respostas/stream` com `StreamingResponse`
+- `tests/test_main.py` — 2 novos testes de streaming
+
+**Conceitos novos:**
+
+#### Generator (função com yield)
+- O que é: função que produz valores um por vez em vez de retornar tudo de uma vez.
+- Que problema resolve: permite enviar o texto ao cliente antes de o modelo terminar de gerar tudo.
+- Onde usei: `extrair_stream` usa `yield from` para repassar os chunks conforme chegam.
+- O que acontece quando dá errado: se a conexão cair durante o stream, o generator simplesmente para.
+- Quando eu não usaria: quando o cliente precisa do conteúdo completo para fazer algo com ele (ex: validar JSON).
+- Minha dúvida:
+
+```python
+def contar():
+    yield 1  # pausa aqui, entrega 1
+    yield 2  # pausa aqui, entrega 2
+    yield 3  # pausa aqui, entrega 3
+
+for n in contar():
+    print(n)  # 1, depois 2, depois 3
+```
+
+#### StreamingResponse no FastAPI
+- O que é: resposta HTTP que envia o corpo em partes ("chunked transfer"), sem esperar o conteúdo completo.
+- Que problema resolve: o cliente começa a receber dados antes de o servidor terminar de processar.
+- Onde usei: `StreamingResponse(extrair_stream(texto, modelo), media_type="text/plain")`.
+- O que acontece quando dá errado: se o generator levantar exceção depois de o header já ter sido enviado, o cliente pode receber uma resposta truncada.
+- Quando eu não usaria: quando o tamanho do conteúdo é pequeno e o cliente precisa do todo antes de agir.
+- Minha dúvida:
+
+```python
+from fastapi.responses import StreamingResponse
+
+@app.post("/stream")
+def rota():
+    def gerar():
+        yield "parte 1"
+        yield "parte 2"
+    return StreamingResponse(gerar(), media_type="text/plain")
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que `_stream_gemini` usa `for chunk in ...` em vez de um único `return`?
+2. O que `yield from` faz de diferente do que simplesmente `for x in y: yield x`?
+3. Por que a rota `/respostas/stream` é síncrona (`def`) enquanto `/comparacoes` é assíncrona (`async def`)?
+
 ## Tarefas concluídas
 
 ### Tarefa 1 — Formato da nota em Pydantic, com testes

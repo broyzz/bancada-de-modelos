@@ -111,6 +111,41 @@ def _chamar_gemini(prompt: str, modelo: str) -> tuple[str, int | None, int | Non
     )
 
 
+def extrair_stream(texto: str, modelo: str):
+    """Gera os trechos de texto do modelo à medida que chegam (generator)."""
+    prompt = PROMPT_EXTRACAO.format(texto=texto)
+    if "gemini" in modelo.lower():
+        yield from _stream_gemini(prompt, modelo)
+    else:
+        yield from _stream_ollama(prompt, modelo)
+
+
+def _stream_gemini(prompt: str, modelo: str):
+    from google import genai
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    for chunk in client.models.generate_content_stream(model=modelo, contents=prompt):
+        if chunk.text:
+            yield chunk.text
+
+
+def _stream_ollama(prompt: str, modelo: str):
+    import httpx
+
+    with httpx.stream(
+        "POST",
+        f"{settings.ollama_url}/api/generate",
+        json={"model": modelo, "prompt": prompt, "stream": True},
+        timeout=60.0,
+    ) as r:
+        r.raise_for_status()
+        for line in r.iter_lines():
+            if line:
+                dados = json.loads(line)
+                if dados.get("response"):
+                    yield dados["response"]
+
+
 def _chamar_ollama(prompt: str, modelo: str) -> tuple[str, int | None, int | None]:
     import httpx
 

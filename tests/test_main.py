@@ -31,3 +31,31 @@ def test_rota_comparacoes_retorna_lista() -> None:
     assert len(dados) == 1
     assert dados[0]["modelo"] == "gemini-2.0-flash"
     assert dados[0]["nota"]["fornecedor"] == "Papelaria Central"
+
+
+def test_rota_stream_devolve_texto_em_partes() -> None:
+    def _stream_mock(texto: str, modelo: str):
+        yield "fornecedor: "
+        yield "Papelaria Central"
+
+    with (
+        patch("bancada_de_modelos.main.extrair_stream", side_effect=_stream_mock),
+        client.stream("POST", "/respostas/stream", json={"texto": "nota"}) as r,
+    ):
+        conteudo = r.read()
+
+    assert r.status_code == 200
+    assert b"Papelaria Central" in conteudo
+
+
+def test_rota_stream_aceita_modelo_customizado() -> None:
+    modelo_recebido = []
+
+    def _stream_mock(texto: str, modelo: str):
+        modelo_recebido.append(modelo)
+        yield "ok"
+
+    with patch("bancada_de_modelos.main.extrair_stream", side_effect=_stream_mock):
+        client.post("/respostas/stream", json={"texto": "nota", "modelo": "gemma3:1b"})
+
+    assert modelo_recebido[0] == "gemma3:1b"
