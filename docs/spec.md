@@ -72,7 +72,12 @@ Porta 8001.
 12. ~~Pedir JSON ao Ollama e limitar o Gemini a 60 segundos.~~ ✓
 13. ~~Medir o tempo até o primeiro trecho no streaming.~~ ✓
 14. ~~CI, `.env.example` e README.~~ ✓
-15. Rodar as 20 notas com modelos reais e publicar a tabela no README.
+15. **Pendente:** rodar as 20 notas com modelos reais e publicar a tabela no README.
+    - [ ] Criar a chave do Gemini em um projeto sem faturamento e colocá-la no `.env`.
+    - [ ] Instalar o Ollama e rodar `ollama pull gemma3:1b`.
+    - [ ] Conferir os dois com `uv run start.py verificar`.
+    - [ ] Rodar `uv run start.py avaliar --modelos gemini-3.6-flash,gemma3:1b`.
+    - [ ] Publicar a tabela no README.
 16. ~~Uso gratuito: pausa entre as notas e custo identificado como simulação.~~ ✓
 17. ~~`start.py` e README para uso público.~~ ✓
 
