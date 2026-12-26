@@ -311,6 +311,60 @@ def rota():
 2. O que `yield from` faz de diferente do que simplesmente `for x in y: yield x`?
 3. Por que a rota `/respostas/stream` é síncrona (`def`) enquanto `/comparacoes` é assíncrona (`async def`)?
 
+### Tarefa 8 — Imagem
+
+**Arquivos criados/modificados:**
+- `src/bancada_de_modelos/extrator.py` — `extrair_imagem`, `_chamar_gemini_imagem`, prompts de imagem
+- `src/bancada_de_modelos/comparador.py` — `comparar_imagem`
+- `src/bancada_de_modelos/main.py` — rota `POST /comparacoes/imagem` com `UploadFile`
+- `tests/test_imagem.py` — 4 testes de extração por imagem
+
+**Conceitos novos:**
+
+#### Multimodalidade no Gemini
+- O que é: a capacidade de enviar texto e imagem juntos em uma única chamada de API.
+- Que problema resolve: permite extrair campos de uma nota em formato imagem sem OCR separado.
+- Onde usei: `types.Part.from_bytes(data=imagem_bytes, mime_type=mime_type)` passado junto com o prompt.
+- O que acontece quando dá errado: modelos sem suporte a visão (como Ollama gemma3:1b) retornam erro controlado.
+- Quando eu não usaria: quando a imagem está em formato não suportado ou o custo de tokens de imagem é proibitivo.
+- Minha dúvida:
+
+```python
+from google.genai import types
+resposta = client.models.generate_content(
+    model="gemini-2.0-flash",
+    contents=[
+        "Descreva esta imagem",
+        types.Part.from_bytes(data=imagem_bytes, mime_type="image/jpeg"),
+    ],
+)
+```
+
+#### UploadFile no FastAPI
+- O que é: tipo especial de parâmetro que representa um arquivo enviado via `multipart/form-data`.
+- Que problema resolve: permite receber arquivos binários (imagens, PDFs) em rotas HTTP.
+- Onde usei: `imagem: UploadFile` na rota `/comparacoes/imagem`; lemos com `await imagem.read()`.
+- O que acontece quando dá errado: se o cliente não enviar `multipart/form-data`, a rota retorna 422.
+- Quando eu não usaria: quando o cliente envia o arquivo como JSON base64 — aí um `str` comum basta.
+- Minha dúvida:
+
+```python
+from fastapi import UploadFile
+
+@app.post("/upload")
+async def receber(arquivo: UploadFile):
+    conteudo = await arquivo.read()  # bytes
+    print(arquivo.filename, arquivo.content_type)
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que `extrair_imagem` retorna um `ResultadoExtracao` com `tentativas=0` quando o modelo não suporta visão?
+2. O que acontece se o cliente enviar uma imagem em PNG em vez de JPEG — o código funciona?
+3. Por que a rota `/comparacoes/imagem` usa `Form(default=...)` em vez de um corpo JSON?
+
 ## Tarefas concluídas
 
 ### Tarefa 1 — Formato da nota em Pydantic, com testes

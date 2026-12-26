@@ -31,6 +31,22 @@ Texto:
 {texto}
 """
 
+PROMPT_EXTRACAO_IMAGEM = """\
+Extraia os campos abaixo da nota fiscal na imagem.
+Devolva SOMENTE JSON válido, sem comentários ou markdown, com exatamente estas chaves:
+  "fornecedor": nome do fornecedor (string)
+  "cnpj": CNPJ no formato XX.XXX.XXX/XXXX-XX (string)
+  "data": data da nota no formato YYYY-MM-DD (string)
+  "valor": valor total positivo em decimal (número)
+"""
+
+PROMPT_REEXTRACAO_IMAGEM = """\
+A extração anterior retornou dados inválidos. Erro:
+{erro}
+
+Revise a imagem e devolva SOMENTE JSON válido com os mesmos campos.
+"""
+
 
 class ResultadoExtracao(BaseModel):
     modelo: str
@@ -99,6 +115,73 @@ def _chamar_gemini(prompt: str, modelo: str) -> tuple[str, int | None, int | Non
     resposta = client.models.generate_content(
         model=modelo,
         contents=prompt,
+        config=types.GenerateContentConfig(response_mime_type="application/json"),
+    )
+    if resposta.text is None:
+        raise ValueError("Modelo não retornou texto")
+    uso = resposta.usage_metadata
+    return (
+        resposta.text,
+        uso.prompt_token_count if uso else None,
+        uso.candidates_token_count if uso else None,
+    )
+
+
+def extrair_imagem(
+    imagem_bytes: bytes, modelo: str, mime_type: str = "image/jpeg"
+) -> ResultadoExtracao:
+    """Extrai os campos de uma nota fiscal em imagem (requer modelo com suporte a visão)."""
+    if "gemini" not in modelo.lower():
+        return ResultadoExtracao(
+            modelo=modelo,
+            erro=f"Modelo {modelo} não suporta análise de imagem",
+            tentativas=0,
+        )
+
+    inicio = time.perf_counter()
+    resposta, tokens_in, tokens_out = _chamar_gemini_imagem(
+        PROMPT_EXTRACAO_IMAGEM, modelo, imagem_bytes, mime_type
+    )
+
+    tentativas = 1
+    nota = None
+    erro = None
+
+    try:
+        nota = _parsear_nota(resposta)
+    except (ValidationError, ValueError, json.JSONDecodeError) as exc:
+        tentativas = 2
+        resposta2, tokens_in2, tokens_out2 = _chamar_gemini_imagem(
+            PROMPT_REEXTRACAO_IMAGEM.format(erro=str(exc)), modelo, imagem_bytes, mime_type
+        )
+        tokens_in = _somar(tokens_in, tokens_in2)
+        tokens_out = _somar(tokens_out, tokens_out2)
+        try:
+            nota = _parsear_nota(resposta2)
+        except (ValidationError, ValueError, json.JSONDecodeError) as exc2:
+            erro = str(exc2)
+
+    medicao = Medicao(
+        tempo_segundos=round(time.perf_counter() - inicio, 3),
+        tokens_entrada=tokens_in,
+        tokens_saida=tokens_out,
+        custo=calcular_custo(modelo, tokens_in, tokens_out),
+    )
+    return ResultadoExtracao(
+        modelo=modelo, nota=nota, tentativas=tentativas, erro=erro, medicao=medicao
+    )
+
+
+def _chamar_gemini_imagem(
+    prompt: str, modelo: str, imagem_bytes: bytes, mime_type: str
+) -> tuple[str, int | None, int | None]:
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    resposta = client.models.generate_content(
+        model=modelo,
+        contents=[prompt, types.Part.from_bytes(data=imagem_bytes, mime_type=mime_type)],
         config=types.GenerateContentConfig(response_mime_type="application/json"),
     )
     if resposta.text is None:
