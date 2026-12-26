@@ -112,6 +112,58 @@ with patch("modulo.funcao", side_effect=["resposta 1", "resposta 2"]):
 2. Se o modelo retornar o mesmo JSON inválido nas duas tentativas, o que `resultado.tentativas` vai ter?
 3. O que é `str(exc)` e por que passamos isso para o segundo prompt?
 
+### Tarefa 4 — Comparação simultânea e rota da API
+
+**Arquivos criados/modificados:**
+- `src/bancada_de_modelos/comparador.py` — função `comparar(texto, modelos, limite)` com asyncio e Semaphore
+- `src/bancada_de_modelos/main.py` — rota `POST /comparacoes`
+- `tests/test_comparador.py` — 4 testes de concorrência e tolerância a falhas
+- `tests/test_main.py` — teste da rota HTTP
+
+**Conceitos novos:**
+
+#### asyncio.gather + asyncio.to_thread
+- O que é: `gather` executa várias corrotinas ao mesmo tempo; `to_thread` roda uma função síncrona em uma thread separada sem bloquear o event loop.
+- Que problema resolve: permite chamar vários modelos em paralelo sem esperar um terminar para começar o próximo.
+- Onde usei: `asyncio.gather(*[_chamar(m) for m in modelos])` dispara todas as chamadas ao mesmo tempo.
+- O que acontece quando dá errado: com `return_exceptions=True`, erros viram objetos `BaseException` na lista de resultados em vez de cancelar tudo.
+- Quando eu não usaria: quando as tarefas dependem umas das outras (ex: usar o resultado do modelo A no modelo B).
+- Minha dúvida:
+
+```python
+import asyncio
+
+async def buscar(id: int) -> str:
+    return await asyncio.to_thread(funcao_sincrona, id)
+
+resultados = await asyncio.gather(buscar(1), buscar(2), buscar(3))
+# os 3 começam ao mesmo tempo
+```
+
+#### asyncio.Semaphore
+- O que é: um contador que limita quantas corrotinas podem estar dentro de um bloco `async with` ao mesmo tempo.
+- Que problema resolve: evita disparar 100 chamadas simultâneas quando a API aceita só 5 por vez.
+- Onde usei: `semaforo = asyncio.Semaphore(limite)` antes do gather; cada `_chamar` aguarda a vez.
+- O que acontece quando dá errado: se o limite for muito baixo, as chamadas ficam na fila e o tempo total aumenta.
+- Quando eu não usaria: quando não há limite externo a respeitar.
+- Minha dúvida:
+
+```python
+semaforo = asyncio.Semaphore(2)  # máximo 2 simultâneas
+
+async def tarefa(i: int):
+    async with semaforo:  # aguarda vez se já houver 2 ativas
+        await asyncio.sleep(1)
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que `asyncio.to_thread` é necessário se a função `extrair` já existe? O que aconteceria sem ele?
+2. Com `limite=2` e 10 modelos, quantas "rodadas" de chamadas acontecem no mínimo?
+3. O que `return_exceptions=True` muda no comportamento de `asyncio.gather`?
+
 ## Tarefas concluídas
 
 ### Tarefa 1 — Formato da nota em Pydantic, com testes

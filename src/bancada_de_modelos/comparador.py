@@ -1,0 +1,28 @@
+"""Envia a mesma tarefa a vários modelos de forma concorrente."""
+
+import asyncio
+
+from bancada_de_modelos.extrator import ResultadoExtracao, extrair
+
+
+async def comparar(
+    texto: str,
+    modelos: list[str],
+    limite: int = 5,
+) -> list[ResultadoExtracao]:
+    """Chama todos os modelos ao mesmo tempo, respeitando o limite de simultâneas."""
+    semaforo = asyncio.Semaphore(limite)
+
+    async def _chamar(modelo: str) -> ResultadoExtracao:
+        async with semaforo:
+            return await asyncio.to_thread(extrair, texto, modelo)
+
+    resultados = await asyncio.gather(*[_chamar(m) for m in modelos], return_exceptions=True)
+
+    saida: list[ResultadoExtracao] = []
+    for modelo, r in zip(modelos, resultados, strict=True):
+        if isinstance(r, BaseException):
+            saida.append(ResultadoExtracao(modelo=modelo, erro=str(r), tentativas=0))
+        else:
+            saida.append(r)
+    return saida

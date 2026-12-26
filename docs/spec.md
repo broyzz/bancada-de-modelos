@@ -57,7 +57,7 @@ Porta 8001.
 1. ~~Formato da nota em Pydantic, com testes.~~ ✓
 2. ~~Chamada direta a um modelo e validação.~~ ✓
 3. ~~Nova tentativa e tratamento de erros.~~ ✓
-4. Comparação simultânea e rota da API.
+4. ~~Comparação simultânea e rota da API.~~ ✓
 5. Medição de tempo, tokens e custo.
 6. Modelo local.
 7. Streaming.
