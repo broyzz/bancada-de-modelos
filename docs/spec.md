@@ -46,6 +46,9 @@ Porta 8001.
 - Tempo máximo de 60 segundos por chamada.
 - Usar apenas notas fictícias. Nunca enviar documentos reais.
 - Os testes automáticos usam modelos simulados e não gastam dinheiro.
+- Por enquanto, uso 100% gratuito: Ollama local e camada gratuita do Gemini, com chave de um projeto sem faturamento.
+- O custo exibido é uma simulação do preço na camada paga, não uma cobrança.
+- A avaliação faz uma pausa entre as notas no Gemini para respeitar o limite por minuto.
 - Preços ficam em um arquivo de configuração com a data da consulta.
 
 ## Métricas
@@ -69,6 +72,7 @@ Porta 8001.
 13. ~~Medir o tempo até o primeiro trecho no streaming.~~ ✓
 14. ~~CI, `.env.example` e README.~~ ✓
 15. Rodar as 20 notas com modelos reais e publicar a tabela no README.
+16. ~~Uso gratuito: pausa entre as notas e custo identificado como simulação.~~ ✓
 
 ## Decisões minhas em aberto
 - [x] Qual provedor de nuvem usar? → **Gemini** (google-generativeai), pela camada gratuita.

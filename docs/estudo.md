@@ -668,3 +668,36 @@ jobs:
 1. Qual é a diferença entre `ruff format .` e `ruff format --check .`?
 2. Por que o CI consegue rodar os testes sem a chave do Gemini?
 3. Por que os números de exemplo do README precisam dizer que são ilustrativos?
+
+### Tarefa 16 — Uso gratuito
+
+**Arquivos modificados:**
+- `src/bancada_de_modelos/avaliar.py` — pausa entre as notas no Gemini e custo marcado como simulado
+- `src/bancada_de_modelos/config.py` e `.env.example` — `PAUSA_GEMINI_SEGUNDOS`
+- `tests/test_avaliar.py` — confere que só o Gemini tem pausa
+- `README.md` — seção "Uso gratuito"
+
+**Conceitos novos:**
+
+#### Limite de requisições (rate limit)
+- O que é: o máximo de chamadas que o serviço aceita por minuto ou por dia.
+- Que problema resolve: a pausa espalha as chamadas para não receber o erro 429.
+- Onde usei: `time.sleep` entre as notas, fora do trecho medido, para não alterar o tempo do modelo.
+- Quando não basta: a pausa não ajuda se o limite diário acabar.
+- Minha dúvida:
+
+```python
+import time
+
+for nota in notas:
+    extrair(nota, modelo)
+    time.sleep(6)  # no máximo 10 notas por minuto
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que a pausa fica fora da medição de tempo?
+2. Por que uma nota pode gastar duas chamadas do limite?
+3. Por que mostrar um custo simulado se o uso é gratuito?

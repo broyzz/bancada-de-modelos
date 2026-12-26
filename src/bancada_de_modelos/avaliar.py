@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from decimal import Decimal
 from pathlib import Path
 from statistics import median
@@ -34,7 +35,9 @@ def avaliar_modelo(notas: list[dict[str, Any]], modelo: str) -> dict[str, Any]:
     tempos: list[float] = []
     custos: list[Decimal] = []
 
-    for item in notas:
+    for indice, item in enumerate(notas):
+        if indice > 0 and "gemini" in modelo.lower():
+            time.sleep(settings.pausa_gemini_segundos)  # respeita o limite gratuito por minuto
         try:
             resultado = extrair(item["texto"], modelo)
         except Exception as exc:  # uma chamada com falha não pode derrubar a avaliação
@@ -95,7 +98,7 @@ def gerar_tabela(resultados: list[dict[str, Any]]) -> str:
     custos = [
         f"${r['custo_por_100']}" if r["custo_por_100"] is not None else "—" for r in resultados
     ]
-    linhas.append(f"| custo/100 notas | {' | '.join(custos)} |")
+    linhas.append(f"| custo/100 notas (simulado) | {' | '.join(custos)} |")
 
     return "\n".join(linhas)
 

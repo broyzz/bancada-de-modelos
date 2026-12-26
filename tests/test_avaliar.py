@@ -3,7 +3,10 @@
 from decimal import Decimal
 from unittest.mock import patch
 
+import pytest
+
 from bancada_de_modelos.avaliar import avaliar_modelo, gerar_tabela
+from bancada_de_modelos.config import settings
 from bancada_de_modelos.extrator import ResultadoExtracao
 from bancada_de_modelos.medicao import Medicao
 from bancada_de_modelos.nota import NotaFiscal
@@ -30,6 +33,11 @@ _NOTAS = [
         },
     },
 ]
+
+
+@pytest.fixture(autouse=True)
+def _sem_pausa(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "pausa_gemini_segundos", 0)
 
 
 def _nota_correta(esperado: dict) -> NotaFiscal:
@@ -119,3 +127,14 @@ def test_falha_em_uma_nota_nao_derruba_a_avaliacao() -> None:
     assert resultado["acertos"]["valor"] == 1
     # a nota que falhou não entra na média de custo
     assert resultado["custo_por_100"] == Decimal("0.0030")
+
+
+@pytest.mark.parametrize(("modelo", "pausas"), [("gemini-3.6-flash", 1), ("gemma3:1b", 0)])
+def test_pausa_entre_notas_so_no_gemini(monkeypatch, modelo: str, pausas: int) -> None:
+    monkeypatch.setattr(settings, "pausa_gemini_segundos", 6)
+    with (
+        patch("bancada_de_modelos.avaliar.extrair", side_effect=_resultado_certo),
+        patch("bancada_de_modelos.avaliar.time.sleep") as mock_sleep,
+    ):
+        avaliar_modelo(_NOTAS, modelo)
+    assert mock_sleep.call_count == pausas

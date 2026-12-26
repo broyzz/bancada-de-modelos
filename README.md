@@ -20,6 +20,14 @@ Envia a mesma tarefa a vários modelos de IA e compara acerto, tempo e custo —
 - Chave de API do Gemini (para modelos de nuvem)
 - [Ollama](https://ollama.ai) com `gemma3:1b` instalado (para modelo local)
 
+## Uso gratuito
+
+- **Ollama**: roda no seu computador, sem chave e sem cobrança.
+- **Gemini**: crie a chave no [Google AI Studio](https://aistudio.google.com/apikey) em um projeto **sem conta de faturamento vinculada**. Ao passar do limite gratuito, as chamadas falham com erro de limite. O código não consegue verificar se o projeto tem faturamento: confira no AI Studio.
+- **Custo exibido**: simula o preço da camada paga, para comparar modelos. Não é uma cobrança.
+- **Limites**: variam por projeto e aparecem no [painel do AI Studio](https://aistudio.google.com/rate-limit). Se houver falhas por limite, aumente `PAUSA_GEMINI_SEGUNDOS`.
+- **Privacidade**: na camada gratuita, o Google pode usar o conteúdo enviado para melhorar seus produtos. Envie só notas fictícias.
+
 ## Instalação
 
 ```bash
@@ -39,6 +47,7 @@ Variáveis em `.env`:
 | `GEMINI_API_KEY` | _(obrigatório para nuvem)_ | Chave da API Gemini |
 | `OLLAMA_URL` | `http://localhost:11434` | URL do servidor Ollama |
 | `MODELO_PADRAO` | `gemini-3.6-flash` | Modelo usado quando nenhum é especificado |
+| `PAUSA_GEMINI_SEGUNDOS` | `6` | Pausa entre as notas na avaliação com Gemini |
 
 Para trocar para o modelo local, basta alterar `MODELO_PADRAO=gemma3:1b` — nenhum código muda.
 
@@ -111,7 +120,7 @@ Exemplo do formato (números ilustrativos, não são uma medição real):
 | formato inválido | 1/20 |
 | falhas na chamada | 0/20 |
 | tempo mediano | 1.2 s |
-| custo/100 notas | $0.05 |
+| custo/100 notas (simulado) | $0.05 |
 
 ## Testes
 

@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     ollama_url: str = "http://localhost:11434"
     modelo_padrao: str = "gemini-3.6-flash"
+    pausa_gemini_segundos: float = 6.0
 
 
 settings = Settings()
