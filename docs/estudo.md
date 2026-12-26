@@ -50,6 +50,7 @@ with patch("modulo.funcao", return_value="resposta simulada"):
 ```python
 def _chamar_gemini(prompt: str, modelo: str) -> str:
     from google import genai  # importado só quando esta função é chamada
+
     ...
 ```
 
@@ -133,8 +134,10 @@ with patch("modulo.funcao", side_effect=["resposta 1", "resposta 2"]):
 ```python
 import asyncio
 
+
 async def buscar(id: int) -> str:
     return await asyncio.to_thread(funcao_sincrona, id)
+
 
 resultados = await asyncio.gather(buscar(1), buscar(2), buscar(3))
 # os 3 começam ao mesmo tempo
@@ -150,6 +153,7 @@ resultados = await asyncio.gather(buscar(1), buscar(2), buscar(3))
 
 ```python
 semaforo = asyncio.Semaphore(2)  # máximo 2 simultâneas
+
 
 async def tarefa(i: int):
     async with semaforo:  # aguarda vez se já houver 2 ativas
@@ -185,6 +189,7 @@ async def tarefa(i: int):
 
 ```python
 from decimal import Decimal
+
 # Errado para dinheiro:
 0.1 + 0.2  # → 0.30000000000000004
 # Correto:
@@ -201,6 +206,7 @@ Decimal("0.1") + Decimal("0.2")  # → Decimal("0.3")
 
 ```python
 import time
+
 inicio = time.perf_counter()
 resultado = funcao_lenta()
 duracao = time.perf_counter() - inicio  # em segundos, alta precisão
@@ -280,6 +286,7 @@ def contar():
     yield 2  # pausa aqui, entrega 2
     yield 3  # pausa aqui, entrega 3
 
+
 for n in contar():
     print(n)  # 1, depois 2, depois 3
 ```
@@ -295,11 +302,13 @@ for n in contar():
 ```python
 from fastapi.responses import StreamingResponse
 
+
 @app.post("/stream")
 def rota():
     def gerar():
         yield "parte 1"
         yield "parte 2"
+
     return StreamingResponse(gerar(), media_type="text/plain")
 ```
 
@@ -331,6 +340,7 @@ def rota():
 
 ```python
 from google.genai import types
+
 resposta = client.models.generate_content(
     model="gemini-2.0-flash",
     contents=[
@@ -350,6 +360,7 @@ resposta = client.models.generate_content(
 
 ```python
 from fastapi import UploadFile
+
 
 @app.post("/upload")
 async def receber(arquivo: UploadFile):
@@ -385,6 +396,7 @@ async def receber(arquivo: UploadFile):
 
 ```python
 from statistics import median
+
 tempos = [1.5, 0.8, 2.1, 1.2, 0.9]
 print(median(tempos))  # 1.2  (valor do meio após ordenar)
 ```
@@ -401,6 +413,7 @@ print(median(tempos))  # 1.2  (valor do meio após ordenar)
 # avaliar.py
 def main():
     print("avaliando...")
+
 
 if __name__ == "__main__":
     main()  # só roda com `python avaliar.py` ou `python -m bancada_de_modelos.avaliar`
@@ -436,9 +449,11 @@ if __name__ == "__main__":
 from pydantic import BaseModel
 from datetime import date
 
+
 class NotaFiscal(BaseModel):
     fornecedor: str
     data: date
+
 
 nota = NotaFiscal(fornecedor="Acme", data="2024-01-15")  # string → date automaticamente
 ```
@@ -453,6 +468,7 @@ nota = NotaFiscal(fornecedor="Acme", data="2024-01-15")  # string → date autom
 
 ```python
 from pydantic import field_validator
+
 
 class NotaFiscal(BaseModel):
     valor: Decimal
@@ -477,10 +493,10 @@ class NotaFiscal(BaseModel):
 import pytest
 from pydantic import ValidationError
 
+
 def test_valor_negativo_e_invalido():
     with pytest.raises(ValidationError):
-        NotaFiscal(fornecedor="X", cnpj="00.000.000/0001-00",
-                   data="2024-01-01", valor="-5")
+        NotaFiscal(fornecedor="X", cnpj="00.000.000/0001-00", data="2024-01-01", valor="-5")
 ```
 
 ---
@@ -490,3 +506,38 @@ def test_valor_negativo_e_invalido():
 1. Se você passar `valor="abc"` para `NotaFiscal`, o Pydantic levanta `ValidationError` ou `ValueError`? Por quê?
 2. No `field_validator`, por que o método tem `@classmethod` além do próprio decorador?
 3. Se eu remover o `return v` no final do validador, o que acontece com o campo após a validação?
+
+### Tarefa 10 — Avaliação confiável
+
+**Arquivos modificados:**
+- `src/bancada_de_modelos/avaliar.py` — compara os campos pelo tipo, conta falhas de chamada e continua
+- `tests/test_avaliar.py` — 2 testes novos
+
+**Conceitos novos:**
+
+#### Comparar valores, não textos
+- O que é: converter os dois lados para o mesmo tipo antes de comparar.
+- Que problema resolve: `150.0` e `150.00` são o mesmo dinheiro, mas textos diferentes.
+- Onde usei: `NotaFiscal(**item["esperado"])` antes de comparar os campos.
+- Minha dúvida:
+
+```python
+from decimal import Decimal
+
+str(Decimal("150.0")) == str(Decimal("150.00"))  # False
+Decimal("150.0") == Decimal("150.00")  # True
+```
+
+#### Falha de chamada e formato inválido
+- O que é: falha é o modelo não responder; formato inválido é responder algo que não passa na validação.
+- Que problema resolve: um limite de uso atingido não deve parecer erro de qualidade do modelo.
+- Onde usei: contadores `falhas` e `invalidas` em `avaliar_modelo`.
+- Minha dúvida:
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que os testes antigos passavam mesmo com o erro na comparação de valores?
+2. Por que o custo por 100 notas divide por `len(custos)` e não por `total`?
+3. Quando capturar `Exception` é aceitável e quando esconde problemas?

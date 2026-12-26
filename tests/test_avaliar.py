@@ -76,6 +76,7 @@ def test_gerar_tabela_tem_colunas_corretas() -> None:
             "modelo": "gemini-2.0-flash",
             "total": 2,
             "invalidas": 0,
+            "falhas": 1,
             "acertos": {"fornecedor": 2, "cnpj": 1, "data": 2, "valor": 2},
             "tempo_mediano": 1.0,
             "custo_por_100": 0.015,
@@ -86,3 +87,35 @@ def test_gerar_tabela_tem_colunas_corretas() -> None:
     assert "fornecedor" in tabela
     assert "2/2" in tabela
     assert "1/2" in tabela
+    assert "| falhas na chamada | 1/2 |" in tabela
+
+
+def test_valor_com_menos_casas_decimais_conta_como_acerto() -> None:
+    """O modelo devolve 150.0 (número JSON) e o esperado é "150.00"."""
+
+    def _valor_numerico(texto: str, modelo: str) -> ResultadoExtracao:
+        item = next(n for n in _NOTAS if n["texto"] == texto)
+        esperado = item["esperado"]
+        nota = NotaFiscal(**{**esperado, "valor": float(esperado["valor"])})
+        return ResultadoExtracao(modelo=modelo, nota=nota)
+
+    with patch("bancada_de_modelos.avaliar.extrair", side_effect=_valor_numerico):
+        resultado = avaliar_modelo(_NOTAS, "gemini-2.0-flash")
+
+    assert resultado["acertos"]["valor"] == 2
+
+
+def test_falha_em_uma_nota_nao_derruba_a_avaliacao() -> None:
+    def _falhar_na_primeira(texto: str, modelo: str) -> ResultadoExtracao:
+        if texto == _NOTAS[0]["texto"]:
+            raise RuntimeError("limite de uso atingido")
+        return _resultado_certo(texto, modelo)
+
+    with patch("bancada_de_modelos.avaliar.extrair", side_effect=_falhar_na_primeira):
+        resultado = avaliar_modelo(_NOTAS, "gemini-2.0-flash")
+
+    assert resultado["falhas"] == 1
+    assert resultado["invalidas"] == 0
+    assert resultado["acertos"]["valor"] == 1
+    # a nota que falhou não entra na média de custo
+    assert resultado["custo_por_100"] == Decimal("0.0030")

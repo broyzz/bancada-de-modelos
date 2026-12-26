@@ -15,6 +15,7 @@ from statistics import median
 from typing import Any
 
 from bancada_de_modelos.extrator import extrair
+from bancada_de_modelos.nota import NotaFiscal
 
 CAMPOS = ["fornecedor", "cnpj", "data", "valor"]
 _NOTAS_PADRAO = Path(__file__).parent.parent.parent / "data" / "notas_avaliacao.json"
@@ -28,20 +29,29 @@ def avaliar_modelo(notas: list[dict[str, Any]], modelo: str) -> dict[str, Any]:
     """Roda a extração em todas as notas e agrega os resultados."""
     acertos: dict[str, int] = {c: 0 for c in CAMPOS}
     invalidas = 0
+    falhas = 0
     tempos: list[float] = []
     custos: list[Decimal] = []
 
     for item in notas:
-        resultado = extrair(item["texto"], modelo)
+        try:
+            resultado = extrair(item["texto"], modelo)
+        except Exception as exc:  # uma chamada com falha não pode derrubar a avaliação
+            falhas += 1
+            print(f"Falha em {item['id']} com {modelo}: {exc}", file=sys.stderr)
+            continue
+
         if resultado.nota is None:
             invalidas += 1
         else:
+            # Validar o esperado converte os tipos: Decimal("150.0") == Decimal("150.00")
+            esperado = NotaFiscal(**item["esperado"])
             for campo in CAMPOS:
-                if str(item["esperado"][campo]) == str(getattr(resultado.nota, campo)):
+                if getattr(esperado, campo) == getattr(resultado.nota, campo):
                     acertos[campo] += 1
         if resultado.medicao:
             tempos.append(resultado.medicao.tempo_segundos)
-            if resultado.medicao.custo:
+            if resultado.medicao.custo is not None:
                 custos.append(resultado.medicao.custo)
 
     total = len(notas)
@@ -49,9 +59,10 @@ def avaliar_modelo(notas: list[dict[str, Any]], modelo: str) -> dict[str, Any]:
         "modelo": modelo,
         "total": total,
         "invalidas": invalidas,
+        "falhas": falhas,
         "acertos": acertos,
         "tempo_mediano": round(median(tempos), 2) if tempos else None,
-        "custo_por_100": round(sum(custos) / total * 100, 4) if custos else None,
+        "custo_por_100": round(sum(custos) / len(custos) * 100, 4) if custos else None,
     }
 
 
@@ -71,6 +82,9 @@ def gerar_tabela(resultados: list[dict[str, Any]]) -> str:
 
     invalidas = [f"{r['invalidas']}/{total}" for r in resultados]
     linhas.append(f"| formato inválido | {' | '.join(invalidas)} |")
+
+    falhas = [f"{r['falhas']}/{total}" for r in resultados]
+    linhas.append(f"| falhas na chamada | {' | '.join(falhas)} |")
 
     tempos = [
         f"{r['tempo_mediano']} s" if r["tempo_mediano"] is not None else "—" for r in resultados
