@@ -1,3 +1,4 @@
+import time
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -88,3 +89,29 @@ def test_rotas_usam_modelo_padrao_da_configuracao(monkeypatch) -> None:
         client.post("/respostas/stream", json={"texto": "nota"})
 
     assert recebidos == ["gemma3:1b"] * 3
+
+
+def test_rota_stream_mede_tempo_ate_o_primeiro_trecho() -> None:
+    def _stream_mock(texto: str, modelo: str):
+        time.sleep(0.1)
+        yield "primeiro "
+        time.sleep(0.5)
+        yield "segundo"
+
+    with patch("bancada_de_modelos.main.extrair_stream", side_effect=_stream_mock):
+        resp = client.post("/respostas/stream", json={"texto": "nota"})
+
+    tempo = float(resp.headers["X-Tempo-Primeiro-Trecho"])
+    assert 0.09 <= tempo < 0.5  # não inclui a espera pelo segundo trecho
+    assert resp.text == "primeiro segundo"
+
+
+def test_rota_stream_devolve_502_se_o_modelo_falhar_no_inicio() -> None:
+    def _stream_mock(texto: str, modelo: str):
+        raise RuntimeError("modelo offline")
+        yield
+
+    with patch("bancada_de_modelos.main.extrair_stream", side_effect=_stream_mock):
+        resp = client.post("/respostas/stream", json={"texto": "nota"})
+
+    assert resp.status_code == 502

@@ -1,4 +1,7 @@
-from fastapi import FastAPI, Form, UploadFile
+import time
+from itertools import chain
+
+from fastapi import FastAPI, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -31,7 +34,19 @@ class RequisicaoStream(BaseModel):
 
 @app.post("/respostas/stream")
 def rota_stream(req: RequisicaoStream) -> StreamingResponse:
-    return StreamingResponse(extrair_stream(req.texto, req.modelo), media_type="text/plain")
+    inicio = time.perf_counter()
+    trechos = extrair_stream(req.texto, req.modelo)
+    try:
+        primeiro = next(trechos, "")  # os cabeçalhos só saem depois do primeiro trecho
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Falha no modelo: {exc}") from exc
+    tempo = time.perf_counter() - inicio
+
+    return StreamingResponse(
+        chain([primeiro], trechos),
+        media_type="text/plain",
+        headers={"X-Tempo-Primeiro-Trecho": f"{tempo:.3f}"},
+    )
 
 
 @app.post("/comparacoes/imagem")

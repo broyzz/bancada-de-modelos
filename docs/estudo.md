@@ -605,3 +605,34 @@ httpx.post(url, json={"model": "gemma3:1b", "prompt": prompt, "format": "json"})
 1. Por que pedir JSON no prompt não é garantia suficiente?
 2. O que aconteceria com o custo estimado se os tokens de raciocínio fossem ignorados?
 3. Por que o tempo máximo ficou em uma constante com a unidade no nome?
+
+### Tarefa 13 — Tempo até o primeiro trecho
+
+**Arquivos modificados:**
+- `src/bancada_de_modelos/main.py` — cabeçalho `X-Tempo-Primeiro-Trecho` e erro 502
+- `tests/test_main.py` — 2 testes novos
+
+**Conceitos novos:**
+
+#### next() e itertools.chain
+- O que é: `next` pega um item do generator; `chain` junta esse item de volta com o restante.
+- Que problema resolve: permite medir o primeiro trecho sem perdê-lo e sem esperar os outros.
+- Onde usei: rota `/respostas/stream`.
+- O que acontece quando dá errado: depois do primeiro trecho o status 200 já foi enviado, então uma falha no meio só corta a resposta.
+- Minha dúvida:
+
+```python
+from itertools import chain
+
+trechos = iter(["a", "b", "c"])
+primeiro = next(trechos)
+list(chain([primeiro], trechos))  # ["a", "b", "c"]
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que o tempo cabe em um cabeçalho, mas o tempo total da resposta não caberia?
+2. O que o cliente recebia antes, quando o modelo falhava logo no início?
+3. Para quem usa, o que importa mais: o tempo até o primeiro trecho ou o tempo total?

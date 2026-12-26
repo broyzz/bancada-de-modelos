@@ -27,7 +27,7 @@ Enviar a mesma tarefa a vários modelos e comparar acerto, tempo e custo, para e
 ## Interface
 Porta 8001.
 - `POST /comparacoes` com `{"texto": "...", "modelos": ["..."]}` devolve um resultado por modelo.
-- `POST /respostas/stream` envia a resposta aos poucos.
+- `POST /respostas/stream` envia a resposta aos poucos. O cabeçalho `X-Tempo-Primeiro-Trecho` traz os segundos até o primeiro trecho. Se o modelo falhar antes dele, devolve 502.
 - `python -m bancada_de_modelos.avaliar` gera a tabela em Markdown.
 
 ## Critérios de aceite
@@ -66,7 +66,7 @@ Porta 8001.
 10. ~~Avaliação confiável: comparar valores pelo tipo e continuar quando uma chamada falhar.~~ ✓
 11. ~~Trocar o modelo desligado, atualizar os preços e usar `MODELO_PADRAO`.~~ ✓
 12. ~~Pedir JSON ao Ollama e limitar o Gemini a 60 segundos.~~ ✓
-13. Medir o tempo até o primeiro trecho no streaming.
+13. ~~Medir o tempo até o primeiro trecho no streaming.~~ ✓
 14. CI, `.env.example` e README.
 15. Rodar as 20 notas com modelos reais e publicar a tabela no README.
 
