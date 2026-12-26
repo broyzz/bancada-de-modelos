@@ -1,3 +1,5 @@
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -28,3 +30,15 @@ def test_chave_de_exemplo_nao_conta_como_configurada() -> None:
 def test_ollama_desligado_devolve_none() -> None:
     with patch("httpx.get", side_effect=httpx.ConnectError("desligado")):
         assert modelos_do_ollama("http://localhost:11434") is None
+
+
+def test_mensagens_saem_antes_do_comando_iniciado() -> None:
+    """Vale também quando a saída vai para um arquivo, em que o Python acumula os textos."""
+    codigo = "from start import rodar; print('antes'); rodar('platform')"
+    saida = subprocess.run(
+        [sys.executable, "-c", codigo],
+        capture_output=True,
+        text=True,
+        cwd=Path(__file__).parents[1],
+    ).stdout
+    assert saida.startswith("antes")

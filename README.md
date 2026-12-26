@@ -1,10 +1,36 @@
 # Bancada de Modelos
 
 [![CI](https://github.com/broyzz/bancada-de-modelos/actions/workflows/ci.yml/badge.svg)](https://github.com/broyzz/bancada-de-modelos/actions/workflows/ci.yml)
+[![Python 3.13+](https://img.shields.io/badge/python-3.13+-blue.svg)](pyproject.toml)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](LICENSE)
 
 API que envia a mesma nota fiscal a vários modelos de IA e compara acerto, tempo e custo, para escolher o modelo com base em números.
 
 Funciona com o **Gemini** (nuvem, camada gratuita) e com o **Ollama** (modelos locais). É um projeto de estudo, feito com Python, FastAPI e Pydantic.
+
+> **In English:** an API that sends the same invoice to several LLMs, cloud and local, and compares accuracy, latency and cost, so the model is chosen by numbers instead of reputation. Python, FastAPI and Pydantic, with validated output, retry on invalid answers and streaming.
+
+## O problema
+
+Equipes escolhem o modelo de IA pela fama e podem pagar caro sem saber se um menor bastaria. Aqui, todos recebem a mesma tarefa: extrair fornecedor, CNPJ, data e valor de uma nota fiscal. A resposta é validada e medida do mesmo jeito para cada um.
+
+**Situação:** a API e a avaliação estão prontas e testadas com modelos simulados. A comparação com modelos reais **ainda não foi feita**, por isso não há números aqui.
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    U[Nota em texto ou imagem] --> A[API FastAPI]
+    A --> C[Comparador<br>até 5 chamadas simultâneas]
+    C --> G[Gemini<br>nuvem]
+    C --> O[Ollama<br>local, só texto]
+    G & O --> V{Formato válido?}
+    V -- sim --> M[Tempo, tokens e custo]
+    V -- "não, 1ª vez" --> R[Nova tentativa<br>com o erro no pedido]
+    R --> V
+    V -- "não, 2ª vez" --> M
+    M --> S[Um resultado por modelo]
+```
 
 ## Início rápido
 
@@ -71,7 +97,7 @@ A resposta traz um item por modelo. Exemplo ilustrativo de um item:
   "nota": {"fornecedor": "Papelaria Modelo", "cnpj": "12.345.678/0001-90", "data": "2024-03-15", "valor": "150.00"},
   "tentativas": 1,
   "erro": null,
-  "medicao": {"tempo_segundos": 1.2, "tokens_entrada": 150, "tokens_saida": 45, "custo": "0.000563"}
+  "medicao": {"tempo_segundos": 1.2, "tokens_entrada": 150, "tokens_saida": 45, "custo": "0.000562"}
 }
 ```
 
@@ -114,6 +140,21 @@ O comando `avaliar` usa as 20 notas fictícias de `data/notas_avaliacao.json` e 
 
 > A tabela com resultados de modelos reais ainda será publicada aqui.
 
+## Decisões principais
+
+- **Chamada direta aos modelos, sem LangChain.** O objetivo é entender e medir cada chamada, sem uma camada no meio.
+- **Resposta validada com Pydantic.** Um valor negativo ou uma data impossível conta como formato inválido.
+- **Uma única nova tentativa, com o erro no pedido.** Dá ao modelo a chance de corrigir, e os tokens das duas chamadas entram no custo.
+- **Um modelo que falha não derruba os outros.** O erro volta no item dele, e a comparação continua.
+- **Tokens de raciocínio entram no custo do Gemini**, porque são cobrados como saída.
+
+## Limitações
+
+- São só 20 notas, fictícias e em texto. O resultado serve para comparar modelos nesta tarefa, não em outras.
+- A imagem só funciona com o Gemini e não entra na avaliação.
+- O tempo do Ollama depende do seu computador, então não é comparável entre máquinas.
+- A API não tem login e deve ficar no seu computador.
+
 ## Custo e privacidade
 
 - **Ollama:** roda no seu computador, sem chave e sem cobrança.
@@ -133,6 +174,18 @@ O comando `avaliar` usa as 20 notas fictícias de `data/notas_avaliacao.json` e 
 | Erro 404 do Ollama | O modelo não foi baixado. Rode `ollama pull gemma3:1b` |
 | Erro 429 do Gemini | Limite gratuito atingido. Aumente `PAUSA_GEMINI_SEGUNDOS` ou veja seus limites no [AI Studio](https://aistudio.google.com/rate-limit) |
 | Erro de chave inválida | Confira `GEMINI_API_KEY` no `.env` e reinicie |
+
+## Conceitos e onde aparecem
+
+| Conceito | Arquivo |
+|----------|---------|
+| Saída estruturada e validação | [nota.py](src/bancada_de_modelos/nota.py) |
+| Integração com Gemini e Ollama, nova tentativa e imagem | [extrator.py](src/bancada_de_modelos/extrator.py) |
+| Chamadas simultâneas com limite | [comparador.py](src/bancada_de_modelos/comparador.py) |
+| Streaming e tempo até o primeiro trecho | [main.py](src/bancada_de_modelos/main.py) |
+| Tempo, tokens e custo | [medicao.py](src/bancada_de_modelos/medicao.py), [precos.json](src/bancada_de_modelos/precos.json) |
+| Avaliação com respostas conferidas | [avaliar.py](src/bancada_de_modelos/avaliar.py), [notas_avaliacao.json](data/notas_avaliacao.json) |
+| Integração contínua | [ci.yml](.github/workflows/ci.yml) |
 
 ## Estrutura
 

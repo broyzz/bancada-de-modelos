@@ -66,6 +66,7 @@ def verificar() -> None:
 
 def rodar(*argumentos: str) -> int:
     """Roda um módulo Python do ambiente do projeto e devolve o código de saída."""
+    sys.stdout.flush()  # mostra as mensagens anteriores antes das do comando
     return subprocess.run([sys.executable, "-m", *argumentos]).returncode
 
 

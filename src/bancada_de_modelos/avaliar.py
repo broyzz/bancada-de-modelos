@@ -105,7 +105,8 @@ def gerar_tabela(resultados: list[dict[str, Any]]) -> str:
 
 def main() -> None:
     args = sys.argv[1:]
-    modelos = args[0].split(",") if args else [settings.modelo_padrao]
+    informados = args[0].split(",") if args else []
+    modelos = [m.strip() for m in informados if m.strip()] or [settings.modelo_padrao]
     notas = _carregar_notas(_NOTAS_PADRAO)
 
     print(f"Avaliando {len(notas)} notas com {len(modelos)} modelo(s)...\n")

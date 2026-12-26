@@ -737,3 +737,43 @@ print(parser.parse_args().porta)
 1. Por que `criar_env` nunca sobrescreve um `.env` existente?
 2. Por que usar `sys.executable` em vez de escrever `python`?
 3. O que o `uv run` faz antes de executar o `start.py` em um computador novo?
+
+### Revisão antes da tarefa 15
+
+A tarefa 15 continua pendente: ela depende da chave do Gemini e do Ollama. A avaliação foi conferida com servidores falsos, sem publicar números.
+
+**Arquivos modificados:**
+- `src/bancada_de_modelos/avaliar.py` — `--modelos "a, b,"` agora ignora espaços e itens vazios, que viravam nomes errados e colunas a mais
+- `start.py` — as mensagens saem na ordem certa quando a saída vai para um arquivo
+- `README.md` — custo do exemplo corrigido para `0.000562`, o valor que o código calcula
+- `tests/test_avaliar.py` e `tests/test_start.py` — 3 testes novos
+
+**Conceitos novos:**
+
+#### Buffer de saída (flush)
+- O que é: o Python acumula o texto do `print` e grava tudo de uma vez quando a saída não é um terminal.
+- Que problema resolve: gravar em blocos é mais rápido, mas outro programa pode escrever antes.
+- Onde usei: `sys.stdout.flush()` em `rodar`, antes do `subprocess.run`.
+- Minha dúvida:
+
+```python
+import subprocess
+import sys
+
+print("primeiro")
+sys.stdout.flush()  # sem isto, "primeiro" pode aparecer por último em um arquivo
+subprocess.run([sys.executable, "-c", "print('segundo')"])
+```
+
+#### Arredondamento do Decimal
+- O que é: no empate, o `quantize` arredonda para o dígito par mais próximo.
+- Onde usei: em `calcular_custo`, `0.0005625` vira `0.000562`, e não `0.000563`.
+- Minha dúvida:
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que o problema da ordem não aparecia no terminal?
+2. O que um espaço antes do nome do modelo causava na chamada ao Ollama?
+3. Por que testar com um servidor HTTP falso encontra problemas que o `patch` não encontra?

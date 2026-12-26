@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
-from bancada_de_modelos.avaliar import avaliar_modelo, gerar_tabela
+from bancada_de_modelos.avaliar import avaliar_modelo, gerar_tabela, main
 from bancada_de_modelos.config import settings
 from bancada_de_modelos.extrator import ResultadoExtracao
 from bancada_de_modelos.medicao import Medicao
@@ -138,3 +138,25 @@ def test_pausa_entre_notas_so_no_gemini(monkeypatch, modelo: str, pausas: int) -
     ):
         avaliar_modelo(_NOTAS, modelo)
     assert mock_sleep.call_count == pausas
+
+
+@pytest.mark.parametrize(
+    ("argumento", "esperados"),
+    [
+        ("gemini-3.6-flash, gemma3:1b,", ["gemini-3.6-flash", "gemma3:1b"]),
+        (",", ["modelo-padrao"]),
+    ],
+)
+def test_lista_de_modelos_ignora_espacos_e_itens_vazios(
+    monkeypatch, argumento: str, esperados: list[str]
+) -> None:
+    monkeypatch.setattr(settings, "modelo_padrao", "modelo-padrao")
+    monkeypatch.setattr("sys.argv", ["avaliar", argumento])
+    with (
+        patch("bancada_de_modelos.avaliar._carregar_notas", return_value=_NOTAS),
+        patch("bancada_de_modelos.avaliar.extrair", side_effect=_resultado_certo) as mock_extrair,
+    ):
+        main()
+
+    chamados = [chamada.args[1] for chamada in mock_extrair.call_args_list]
+    assert chamados == [modelo for modelo in esperados for _ in _NOTAS]
