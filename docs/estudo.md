@@ -636,3 +636,35 @@ list(chain([primeiro], trechos))  # ["a", "b", "c"]
 1. Por que o tempo cabe em um cabeçalho, mas o tempo total da resposta não caberia?
 2. O que o cliente recebia antes, quando o modelo falhava logo no início?
 3. Para quem usa, o que importa mais: o tempo até o primeiro trecho ou o tempo total?
+
+### Tarefa 14 — CI, configuração de exemplo e README
+
+**Arquivos criados/modificados:**
+- `.github/workflows/ci.yml` — roda formatação, lint, tipos e testes a cada push
+- `.vscode/` — atalhos para rodar a API e os testes
+- `.env.example`, `pyproject.toml` e `README.md` — modelo padrão, descrição e exemplos atualizados
+
+**Conceitos novos:**
+
+#### Integração contínua (CI)
+- O que é: um servidor que roda as verificações do projeto a cada envio.
+- Que problema resolve: mostra se o projeto funciona em uma máquina limpa, não só na sua.
+- Onde usei: GitHub Actions, com `uv sync --locked` para instalar as versões exatas do `uv.lock`.
+- Minha dúvida:
+
+```yaml
+on: [push, pull_request]
+jobs:
+  qualidade:
+    runs-on: ubuntu-latest
+    steps:
+      - run: uv run pytest
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Qual é a diferença entre `ruff format .` e `ruff format --check .`?
+2. Por que o CI consegue rodar os testes sem a chave do Gemini?
+3. Por que os números de exemplo do README precisam dizer que são ilustrativos?

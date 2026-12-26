@@ -67,7 +67,7 @@ Porta 8001.
 11. ~~Trocar o modelo desligado, atualizar os preços e usar `MODELO_PADRAO`.~~ ✓
 12. ~~Pedir JSON ao Ollama e limitar o Gemini a 60 segundos.~~ ✓
 13. ~~Medir o tempo até o primeiro trecho no streaming.~~ ✓
-14. CI, `.env.example` e README.
+14. ~~CI, `.env.example` e README.~~ ✓
 15. Rodar as 20 notas com modelos reais e publicar a tabela no README.
 
 ## Decisões minhas em aberto

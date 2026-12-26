@@ -9,7 +9,7 @@ Envia a mesma tarefa a vários modelos de IA e compara acerto, tempo e custo —
 - **Retry automático**: se a resposta vier em formato inválido, tenta novamente com o erro no prompt.
 - **Medição**: registra tempo, tokens e custo estimado de cada chamada.
 - **Modelo local**: funciona com Ollama (ex: `gemma3:1b`) sem mudar código — só a configuração.
-- **Streaming**: rota que mostra a resposta aos poucos.
+- **Streaming**: rota que mostra a resposta aos poucos e mede o tempo até o primeiro trecho.
 - **Imagem**: extrai os mesmos campos de uma foto de nota fiscal (requer modelo com visão).
 - **Avaliação**: roda um conjunto de 20 notas conferidas e gera tabela comparativa em Markdown.
 
@@ -38,7 +38,7 @@ Variáveis em `.env`:
 |----------|--------|-----------|
 | `GEMINI_API_KEY` | _(obrigatório para nuvem)_ | Chave da API Gemini |
 | `OLLAMA_URL` | `http://localhost:11434` | URL do servidor Ollama |
-| `MODELO_PADRAO` | `gemini-2.0-flash` | Modelo usado quando nenhum é especificado |
+| `MODELO_PADRAO` | `gemini-3.6-flash` | Modelo usado quando nenhum é especificado |
 
 Para trocar para o modelo local, basta alterar `MODELO_PADRAO=gemma3:1b` — nenhum código muda.
 
@@ -55,7 +55,7 @@ uv run fastapi dev src/bancada_de_modelos/main.py --port 8001
 ```bash
 curl -X POST http://localhost:8001/comparacoes \
   -H "Content-Type: application/json" \
-  -d '{"texto": "NF Papelaria Modelo\nCNPJ: 12.345.678/0001-90\nData: 2024-03-15\nTotal: R$150,00", "modelos": ["gemini-2.0-flash"]}'
+  -d '{"texto": "NF Papelaria Modelo\nCNPJ: 12.345.678/0001-90\nData: 2024-03-15\nTotal: R$150,00", "modelos": ["gemini-3.6-flash"]}'
 ```
 
 Resposta (uma entrada por modelo):
@@ -63,11 +63,11 @@ Resposta (uma entrada por modelo):
 ```json
 [
   {
-    "modelo": "gemini-2.0-flash",
+    "modelo": "gemini-3.6-flash",
     "nota": {"fornecedor": "Papelaria Modelo", "cnpj": "12.345.678/0001-90", "data": "2024-03-15", "valor": "150.00"},
     "tentativas": 1,
     "erro": null,
-    "medicao": {"tempo_segundos": 1.2, "tokens_entrada": 150, "tokens_saida": 45, "custo": "0.000033"}
+    "medicao": {"tempo_segundos": 1.2, "tokens_entrada": 150, "tokens_saida": 45, "custo": "0.000563"}
   }
 ]
 ```
@@ -75,17 +75,19 @@ Resposta (uma entrada por modelo):
 ### Streaming
 
 ```bash
-curl -X POST http://localhost:8001/respostas/stream \
+curl -i -N -X POST http://localhost:8001/respostas/stream \
   -H "Content-Type: application/json" \
-  -d '{"texto": "...", "modelo": "gemini-2.0-flash"}'
+  -d '{"texto": "...", "modelo": "gemini-3.6-flash"}'
 ```
+
+O cabeçalho `X-Tempo-Primeiro-Trecho` traz os segundos até o primeiro trecho.
 
 ### Extração por imagem
 
 ```bash
 curl -X POST http://localhost:8001/comparacoes/imagem \
   -F "imagem=@nota_fiscal.jpg" \
-  -F "modelos=gemini-2.0-flash"
+  -F "modelos=gemini-3.6-flash"
 ```
 
 ### Tabela de avaliação
@@ -95,18 +97,19 @@ curl -X POST http://localhost:8001/comparacoes/imagem \
 uv run python -m bancada_de_modelos.avaliar
 
 # múltiplos modelos
-uv run python -m bancada_de_modelos.avaliar gemini-2.0-flash,gemini-2.0-flash-lite
+uv run python -m bancada_de_modelos.avaliar gemini-3.6-flash,gemini-3.5-flash-lite
 ```
 
-Exemplo de saída:
+Exemplo do formato (números ilustrativos, não são uma medição real):
 
-| Métrica | gemini-2.0-flash |
+| Métrica | gemini-3.6-flash |
 | --- | --- |
 | fornecedor | 18/20 |
 | cnpj | 15/20 |
 | data | 20/20 |
 | valor | 19/20 |
 | formato inválido | 1/20 |
+| falhas na chamada | 0/20 |
 | tempo mediano | 1.2 s |
 | custo/100 notas | $0.05 |
 
