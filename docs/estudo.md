@@ -61,6 +61,57 @@ def _chamar_gemini(prompt: str, modelo: str) -> str:
 2. Se eu mudar `GEMINI_API_KEY` no `.env` mas o teste usa mock, o teste usa a chave real? Por quê?
 3. O que acontece se o modelo retornar um JSON válido mas com um campo a mais que não existe no `NotaFiscal`?
 
+### Tarefa 3 — Nova tentativa e tratamento de erros
+
+**Arquivos modificados:**
+- `src/bancada_de_modelos/extrator.py` — adicionado `ResultadoExtracao`, lógica de retry e segundo prompt de correção
+- `tests/test_extrator.py` — testes reescritos para o novo retorno; 3 novos testes de retry
+
+**Conceitos novos:**
+
+#### try/except em sequência (retry pattern)
+- O que é: capturar um erro, tentar uma alternativa e só reportar falha se a alternativa também falhar.
+- Que problema resolve: recupera automaticamente de respostas mal formatadas sem expor o erro ao usuário.
+- Onde usei: `extrair` tenta parsear a resposta; se falhar, chama o modelo novamente com o erro no prompt.
+- O que acontece quando dá errado: se a segunda tentativa também falhar, `ResultadoExtracao.erro` guarda a mensagem e `nota` fica `None`.
+- Quando eu não usaria: quando um erro significa dado corrompido que não tem conserto (ex: timeout de rede).
+- Minha dúvida:
+
+```python
+try:
+    nota = _parsear_nota(resposta)
+    return ResultadoExtracao(nota=nota, tentativas=1)
+except (ValidationError, json.JSONDecodeError) as exc:
+    resposta2 = _chamar_modelo(prompt_com_erro, modelo)
+    try:
+        nota = _parsear_nota(resposta2)
+        return ResultadoExtracao(nota=nota, tentativas=2)
+    except (ValidationError, json.JSONDecodeError) as exc2:
+        return ResultadoExtracao(nota=None, tentativas=2, erro=str(exc2))
+```
+
+#### mock.side_effect com lista
+- O que é: faz um mock retornar valores diferentes em chamadas consecutivas.
+- Que problema resolve: simula o comportamento de uma função que é chamada mais de uma vez com resultados diferentes.
+- Onde usei: `side_effect=[_NOTA_INVALIDA_JSON, _NOTA_JSON]` — primeira chamada retorna inválido, segunda retorna válido.
+- O que acontece quando dá errado: se a função for chamada mais vezes do que tem itens na lista, levanta `StopIteration`.
+- Quando eu não usaria: quando todas as chamadas devem retornar o mesmo valor — prefira `return_value`.
+- Minha dúvida:
+
+```python
+with patch("modulo.funcao", side_effect=["resposta 1", "resposta 2"]):
+    r1 = funcao()  # → "resposta 1"
+    r2 = funcao()  # → "resposta 2"
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que capturamos `(ValidationError, ValueError, json.JSONDecodeError)` juntos em vez de só `Exception`?
+2. Se o modelo retornar o mesmo JSON inválido nas duas tentativas, o que `resultado.tentativas` vai ter?
+3. O que é `str(exc)` e por que passamos isso para o segundo prompt?
+
 ## Tarefas concluídas
 
 ### Tarefa 1 — Formato da nota em Pydantic, com testes

@@ -2,6 +2,8 @@
 
 import json
 
+from pydantic import BaseModel, ValidationError
+
 from bancada_de_modelos.config import settings
 from bancada_de_modelos.nota import NotaFiscal
 
@@ -17,12 +19,38 @@ Texto:
 {texto}
 """
 
+PROMPT_REEXTRACAO = """\
+A extração anterior retornou dados inválidos. Erro:
+{erro}
 
-def extrair(texto: str, modelo: str) -> NotaFiscal:
-    """Envia o texto a um modelo e devolve a nota validada."""
+Revise e devolva SOMENTE JSON válido com os mesmos campos.
+
+Texto:
+{texto}
+"""
+
+
+class ResultadoExtracao(BaseModel):
+    modelo: str
+    nota: NotaFiscal | None = None
+    tentativas: int = 1
+    erro: str | None = None
+
+
+def extrair(texto: str, modelo: str) -> ResultadoExtracao:
+    """Envia o texto a um modelo, valida e tenta novamente se inválido."""
     prompt = PROMPT_EXTRACAO.format(texto=texto)
     resposta = _chamar_modelo(prompt, modelo)
-    return _parsear_nota(resposta)
+
+    try:
+        return ResultadoExtracao(modelo=modelo, nota=_parsear_nota(resposta), tentativas=1)
+    except (ValidationError, ValueError, json.JSONDecodeError) as exc:
+        prompt2 = PROMPT_REEXTRACAO.format(erro=str(exc), texto=texto)
+        resposta2 = _chamar_modelo(prompt2, modelo)
+        try:
+            return ResultadoExtracao(modelo=modelo, nota=_parsear_nota(resposta2), tentativas=2)
+        except (ValidationError, ValueError, json.JSONDecodeError) as exc2:
+            return ResultadoExtracao(modelo=modelo, tentativas=2, erro=str(exc2))
 
 
 def _parsear_nota(resposta: str) -> NotaFiscal:
