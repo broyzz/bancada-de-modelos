@@ -151,3 +151,7 @@ data/notas_avaliacao.json     # 20 notas fictícias com a resposta esperada
 tests/                        # testes automáticos
 docs/                         # especificação e diário de estudo
 ```
+
+## Licença
+
+[MIT](LICENSE). Você pode usar, modificar e distribuir o código, mantendo o aviso de autoria.
