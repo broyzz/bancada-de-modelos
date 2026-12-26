@@ -9,6 +9,8 @@ from bancada_de_modelos.config import settings
 from bancada_de_modelos.medicao import Medicao, calcular_custo
 from bancada_de_modelos.nota import NotaFiscal
 
+TEMPO_MAXIMO_SEGUNDOS = 60
+
 PROMPT_EXTRACAO = """\
 Extraia os campos abaixo do texto de uma nota fiscal.
 Devolva SOMENTE JSON válido, sem comentários ou markdown, com exatamente estas chaves:
@@ -91,8 +93,7 @@ def extrair(texto: str, modelo: str) -> ResultadoExtracao:
 
 
 def _parsear_nota(resposta: str) -> NotaFiscal:
-    dados = json.loads(resposta)
-    return NotaFiscal(**dados)
+    return NotaFiscal.model_validate(json.loads(resposta))
 
 
 def _somar(a: int | None, b: int | None) -> int | None:
@@ -107,11 +108,27 @@ def _chamar_modelo(prompt: str, modelo: str) -> tuple[str, int | None, int | Non
     return _chamar_ollama(prompt, modelo)
 
 
-def _chamar_gemini(prompt: str, modelo: str) -> tuple[str, int | None, int | None]:
+def _criar_cliente_gemini():
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=settings.gemini_api_key)
+    return genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(timeout=TEMPO_MAXIMO_SEGUNDOS * 1000),  # milissegundos
+    )
+
+
+def _contar_tokens_gemini(uso) -> tuple[int | None, int | None]:
+    """Soma os tokens de raciocínio à saída, porque o Gemini cobra os dois juntos."""
+    if uso is None:
+        return None, None
+    return uso.prompt_token_count, _somar(uso.candidates_token_count, uso.thoughts_token_count)
+
+
+def _chamar_gemini(prompt: str, modelo: str) -> tuple[str, int | None, int | None]:
+    from google.genai import types
+
+    client = _criar_cliente_gemini()
     resposta = client.models.generate_content(
         model=modelo,
         contents=prompt,
@@ -119,12 +136,7 @@ def _chamar_gemini(prompt: str, modelo: str) -> tuple[str, int | None, int | Non
     )
     if resposta.text is None:
         raise ValueError("Modelo não retornou texto")
-    uso = resposta.usage_metadata
-    return (
-        resposta.text,
-        uso.prompt_token_count if uso else None,
-        uso.candidates_token_count if uso else None,
-    )
+    return resposta.text, *_contar_tokens_gemini(resposta.usage_metadata)
 
 
 def extrair_imagem(
@@ -175,10 +187,9 @@ def extrair_imagem(
 def _chamar_gemini_imagem(
     prompt: str, modelo: str, imagem_bytes: bytes, mime_type: str
 ) -> tuple[str, int | None, int | None]:
-    from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=settings.gemini_api_key)
+    client = _criar_cliente_gemini()
     resposta = client.models.generate_content(
         model=modelo,
         contents=[prompt, types.Part.from_bytes(data=imagem_bytes, mime_type=mime_type)],
@@ -186,12 +197,7 @@ def _chamar_gemini_imagem(
     )
     if resposta.text is None:
         raise ValueError("Modelo não retornou texto")
-    uso = resposta.usage_metadata
-    return (
-        resposta.text,
-        uso.prompt_token_count if uso else None,
-        uso.candidates_token_count if uso else None,
-    )
+    return resposta.text, *_contar_tokens_gemini(resposta.usage_metadata)
 
 
 def extrair_stream(texto: str, modelo: str):
@@ -204,9 +210,7 @@ def extrair_stream(texto: str, modelo: str):
 
 
 def _stream_gemini(prompt: str, modelo: str):
-    from google import genai
-
-    client = genai.Client(api_key=settings.gemini_api_key)
+    client = _criar_cliente_gemini()
     for chunk in client.models.generate_content_stream(model=modelo, contents=prompt):
         if chunk.text:
             yield chunk.text
@@ -218,8 +222,8 @@ def _stream_ollama(prompt: str, modelo: str):
     with httpx.stream(
         "POST",
         f"{settings.ollama_url}/api/generate",
-        json={"model": modelo, "prompt": prompt, "stream": True},
-        timeout=60.0,
+        json={"model": modelo, "prompt": prompt, "stream": True, "format": "json"},
+        timeout=TEMPO_MAXIMO_SEGUNDOS,
     ) as r:
         r.raise_for_status()
         for line in r.iter_lines():
@@ -234,8 +238,8 @@ def _chamar_ollama(prompt: str, modelo: str) -> tuple[str, int | None, int | Non
 
     r = httpx.post(
         f"{settings.ollama_url}/api/generate",
-        json={"model": modelo, "prompt": prompt, "stream": False},
-        timeout=60.0,
+        json={"model": modelo, "prompt": prompt, "stream": False, "format": "json"},
+        timeout=TEMPO_MAXIMO_SEGUNDOS,
     )
     r.raise_for_status()
     dados = r.json()

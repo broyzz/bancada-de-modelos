@@ -30,6 +30,8 @@ def test_chamar_ollama_envia_requisicao_correta() -> None:
     assert "api/generate" in chamada.args[0]
     assert chamada.kwargs["json"]["model"] == "gemma3:1b"
     assert chamada.kwargs["json"]["stream"] is False
+    assert chamada.kwargs["json"]["format"] == "json"
+    assert chamada.kwargs["timeout"] == 60
 
 
 def test_chamar_ollama_retorna_tokens_do_ollama() -> None:

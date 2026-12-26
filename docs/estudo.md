@@ -573,3 +573,35 @@ class Pedido(BaseModel):
 1. Como uma configuração pode existir, ter documentação e mesmo assim não ter efeito?
 2. O que acontece com o custo se você usar um modelo que não está em `precos.json`?
 3. Por que guardar a data da consulta junto com os preços?
+
+### Tarefa 12 — JSON no Ollama, tempo máximo e tokens de raciocínio
+
+**Arquivos criados/modificados:**
+- `src/bancada_de_modelos/extrator.py` — `format: "json"` no Ollama, 60 segundos no Gemini, tokens de raciocínio na saída e JSON que não é objeto tratado como inválido
+- `tests/test_gemini.py` — 3 testes; `tests/test_modelo_local.py` — confere formato e tempo
+
+**Conceitos novos:**
+
+#### Saída restrita a JSON
+- O que é: o servidor só deixa o modelo gerar texto que forme JSON válido.
+- Que problema resolve: modelos pequenos costumam colocar a resposta entre marcas de markdown, e o `json.loads` falha.
+- Onde usei: `"format": "json"` no Ollama; no Gemini já havia `response_mime_type`.
+- Quando não basta: o JSON pode ser válido e ter campos errados. A validação do Pydantic continua necessária.
+- Minha dúvida:
+
+```python
+httpx.post(url, json={"model": "gemma3:1b", "prompt": prompt, "format": "json"})
+```
+
+#### Tokens de raciocínio
+- O que é: tokens que o modelo gera "pensando" antes de responder. Não aparecem no texto, mas são cobrados como saída.
+- Onde usei: `_contar_tokens_gemini`.
+- Minha dúvida:
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que pedir JSON no prompt não é garantia suficiente?
+2. O que aconteceria com o custo estimado se os tokens de raciocínio fossem ignorados?
+3. Por que o tempo máximo ficou em uma constante com a unidade no nome?
