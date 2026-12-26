@@ -214,6 +214,49 @@ duracao = time.perf_counter() - inicio  # em segundos, alta precisão
 2. O que `calcular_custo` retorna quando o modelo é Ollama (local)? Por quê?
 3. Se uma nota precisar de 2 tentativas, os tokens das duas chamadas são somados ou só o da segunda conta?
 
+### Tarefa 6 — Modelo local (Ollama)
+
+**Arquivos criados:**
+- `tests/test_modelo_local.py` — 4 testes que verificam a chamada HTTP ao Ollama e a troca por config
+
+**Conceitos novos:**
+
+#### Troca de provedor sem mudar código (config-driven)
+- O que é: usar um valor de configuração (nome do modelo) para decidir qual caminho de código executar.
+- Que problema resolve: evita condicionar código à infraestrutura; basta mudar `.env` para trocar de provedor.
+- Onde usei: `if "gemini" in modelo.lower()` em `_chamar_modelo` — mudar `MODELO_PADRAO=gemma3:1b` no `.env` já usa o Ollama.
+- O que acontece quando dá errado: se o nome do modelo não seguir a convenção, pode chamar o provedor errado silenciosamente.
+- Quando eu não usaria: quando os provedores têm interfaces muito diferentes que exigem lógica específica por provedor.
+- Minha dúvida:
+
+```
+# .env
+MODELO_PADRAO=gemma3:1b   # → usa Ollama automaticamente
+# MODELO_PADRAO=gemini-2.0-flash  → usa Gemini
+```
+
+#### Por que `patch("httpx.post")` em vez de `patch("extrator.httpx")`
+- O que é: o mock deve apontar para onde o objeto é **usado**, não onde foi definido.
+- Que problema resolve: `httpx` é importado lazy dentro da função com `import httpx`; no momento do mock ele não existe como atributo do módulo extrator.
+- Onde usei: `patch("httpx.post", ...)` intercepta a chamada no módulo `httpx` em `sys.modules`.
+- O que acontece quando dá errado: se apontar para o lugar errado, o mock não é aplicado e o teste chama a função real.
+- Quando eu não usaria: quando o módulo importa no nível do arquivo (`import httpx` no topo) — aí `patch("extrator.httpx.post")` funciona.
+- Minha dúvida:
+
+```python
+# Correto quando httpx é importado lazily dentro da função:
+with patch("httpx.post", return_value=mock):
+    ...
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Se você adicionar um novo provedor (ex: Anthropic), que mudança mínima seria necessária no `extrator.py`?
+2. Por que o custo do Ollama é sempre `None` no resultado?
+3. O que o Ollama retorna nos campos `prompt_eval_count` e `eval_count`?
+
 ## Tarefas concluídas
 
 ### Tarefa 1 — Formato da nota em Pydantic, com testes

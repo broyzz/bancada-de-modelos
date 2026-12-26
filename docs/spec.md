@@ -59,7 +59,7 @@ Porta 8001.
 3. ~~Nova tentativa e tratamento de erros.~~ ✓
 4. ~~Comparação simultânea e rota da API.~~ ✓
 5. ~~Medição de tempo, tokens e custo.~~ ✓
-6. Modelo local.
+6. ~~Modelo local.~~ ✓
 7. Streaming.
 8. Imagem.
 9. Conjunto de avaliação, tabela e README.
