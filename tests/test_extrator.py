@@ -27,7 +27,7 @@ _INVALIDO = (_NOTA_INVALIDA_JSON, 90, 40)
 
 def test_extrair_retorna_nota_valida_em_uma_tentativa() -> None:
     with patch("bancada_de_modelos.extrator._chamar_modelo", return_value=_OK):
-        resultado = extrair("texto qualquer", "gemini-2.0-flash")
+        resultado = extrair("texto qualquer", "gemini-3.6-flash")
     assert resultado.nota is not None
     assert resultado.nota.fornecedor == "Papelaria Central"
     assert resultado.tentativas == 1
@@ -36,7 +36,7 @@ def test_extrair_retorna_nota_valida_em_uma_tentativa() -> None:
 
 def test_resultado_inclui_medicao() -> None:
     with patch("bancada_de_modelos.extrator._chamar_modelo", return_value=_OK):
-        resultado = extrair("texto", "gemini-2.0-flash")
+        resultado = extrair("texto", "gemini-3.6-flash")
     assert resultado.medicao is not None
     assert resultado.medicao.tempo_segundos >= 0
     assert resultado.medicao.tokens_entrada == 100
@@ -45,7 +45,7 @@ def test_resultado_inclui_medicao() -> None:
 
 def test_custo_calculado_para_modelo_conhecido() -> None:
     with patch("bancada_de_modelos.extrator._chamar_modelo", return_value=_OK):
-        resultado = extrair("texto", "gemini-2.0-flash")
+        resultado = extrair("texto", "gemini-3.6-flash")
     assert resultado.medicao is not None
     assert resultado.medicao.custo is not None
     assert resultado.medicao.custo > 0
@@ -63,7 +63,7 @@ def test_tokens_acumulados_em_duas_tentativas() -> None:
         "bancada_de_modelos.extrator._chamar_modelo",
         side_effect=[_INVALIDO, _OK],
     ):
-        resultado = extrair("texto", "gemini-2.0-flash")
+        resultado = extrair("texto", "gemini-3.6-flash")
     assert resultado.tentativas == 2
     assert resultado.medicao is not None
     assert resultado.medicao.tokens_entrada == 90 + 100
@@ -75,7 +75,7 @@ def test_extrair_tenta_novamente_apos_resposta_invalida() -> None:
         "bancada_de_modelos.extrator._chamar_modelo",
         side_effect=[_INVALIDO, _OK],
     ):
-        resultado = extrair("texto", "gemini-2.0-flash")
+        resultado = extrair("texto", "gemini-3.6-flash")
     assert resultado.nota is not None
     assert resultado.tentativas == 2
     assert resultado.erro is None
@@ -86,7 +86,7 @@ def test_extrair_registra_erro_quando_ambas_tentativas_falham() -> None:
         "bancada_de_modelos.extrator._chamar_modelo",
         side_effect=[_INVALIDO, _INVALIDO],
     ):
-        resultado = extrair("texto", "gemini-2.0-flash")
+        resultado = extrair("texto", "gemini-3.6-flash")
     assert resultado.nota is None
     assert resultado.tentativas == 2
     assert resultado.erro is not None
@@ -95,20 +95,20 @@ def test_extrair_registra_erro_quando_ambas_tentativas_falham() -> None:
 def test_extrair_registra_erro_em_json_invalido() -> None:
     nao_json = ("não json", None, None)
     with patch("bancada_de_modelos.extrator._chamar_modelo", side_effect=[nao_json, nao_json]):
-        resultado = extrair("texto", "gemini-2.0-flash")
+        resultado = extrair("texto", "gemini-3.6-flash")
     assert resultado.nota is None
     assert resultado.erro is not None
 
 
 def test_resultado_tem_campo_modelo() -> None:
     with patch("bancada_de_modelos.extrator._chamar_modelo", return_value=_OK):
-        resultado = extrair("texto", "gemini-2.0-flash")
-    assert resultado.modelo == "gemini-2.0-flash"
+        resultado = extrair("texto", "gemini-3.6-flash")
+    assert resultado.modelo == "gemini-3.6-flash"
 
 
 def test_chamar_modelo_escolhe_gemini() -> None:
     with patch("bancada_de_modelos.extrator._chamar_gemini", return_value=_OK) as mock:
-        extrair("texto", "gemini-2.0-flash")
+        extrair("texto", "gemini-3.6-flash")
     mock.assert_called()
 
 
@@ -123,7 +123,7 @@ def test_resultado_e_aceito_e_registra_duas_tentativas() -> None:
         "bancada_de_modelos.extrator._chamar_modelo",
         side_effect=[_INVALIDO, _OK],
     ):
-        resultado = extrair("texto", "gemini-2.0-flash")
+        resultado = extrair("texto", "gemini-3.6-flash")
     assert isinstance(resultado, ResultadoExtracao)
     assert resultado.nota is not None
     assert resultado.tentativas == 2

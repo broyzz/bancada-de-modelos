@@ -64,7 +64,7 @@ Porta 8001.
 8. ~~Imagem.~~ ✓
 9. ~~Conjunto de avaliação, tabela e README.~~ ✓
 10. ~~Avaliação confiável: comparar valores pelo tipo e continuar quando uma chamada falhar.~~ ✓
-11. Trocar o modelo desligado, atualizar os preços e usar `MODELO_PADRAO`.
+11. ~~Trocar o modelo desligado, atualizar os preços e usar `MODELO_PADRAO`.~~ ✓
 12. Pedir JSON ao Ollama e limitar o Gemini a 60 segundos.
 13. Medir o tempo até o primeiro trecho no streaming.
 14. CI, `.env.example` e README.

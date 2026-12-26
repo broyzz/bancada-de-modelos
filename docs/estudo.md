@@ -238,7 +238,7 @@ duracao = time.perf_counter() - inicio  # em segundos, alta precisão
 ```
 # .env
 MODELO_PADRAO=gemma3:1b   # → usa Ollama automaticamente
-# MODELO_PADRAO=gemini-2.0-flash  → usa Gemini
+# MODELO_PADRAO=gemini-3.6-flash  → usa Gemini
 ```
 
 #### Por que `patch("httpx.post")` em vez de `patch("extrator.httpx")`
@@ -342,7 +342,7 @@ def rota():
 from google.genai import types
 
 resposta = client.models.generate_content(
-    model="gemini-2.0-flash",
+    model="gemini-3.6-flash",
     contents=[
         "Descreva esta imagem",
         types.Part.from_bytes(data=imagem_bytes, mime_type="image/jpeg"),
@@ -541,3 +541,35 @@ Decimal("150.0") == Decimal("150.00")  # True
 1. Por que os testes antigos passavam mesmo com o erro na comparação de valores?
 2. Por que o custo por 100 notas divide por `len(custos)` e não por `total`?
 3. Quando capturar `Exception` é aceitável e quando esconde problemas?
+
+### Tarefa 11 — Modelo atual, preços e modelo padrão
+
+**Arquivos modificados:**
+- `src/bancada_de_modelos/precos.json` — modelos e preços atuais, com fonte e data
+- `src/bancada_de_modelos/config.py` — novo modelo padrão: `gemini-3.6-flash`
+- `src/bancada_de_modelos/main.py` e `avaliar.py` — usam `settings.modelo_padrao`
+- `tests/test_main.py` — teste que troca o padrão e confere as três rotas
+
+**Conceitos novos:**
+
+#### default_factory
+- O que é: uma função que o Pydantic chama para criar o valor padrão a cada objeto.
+- Que problema resolve: lê a configuração na hora da requisição, em vez de fixar o valor ao importar o arquivo.
+- Onde usei: `RequisicaoComparacao` e `RequisicaoStream`.
+- Minha dúvida:
+
+```python
+from pydantic import BaseModel, Field
+
+
+class Pedido(BaseModel):
+    modelo: str = Field(default_factory=lambda: settings.modelo_padrao)
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Como uma configuração pode existir, ter documentação e mesmo assim não ter efeito?
+2. O que acontece com o custo se você usar um modelo que não está em `precos.json`?
+3. Por que guardar a data da consulta junto com os preços?

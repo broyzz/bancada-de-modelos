@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     gemini_api_key: str = ""
     ollama_url: str = "http://localhost:11434"
-    modelo_padrao: str = "gemini-2.0-flash"
+    modelo_padrao: str = "gemini-3.6-flash"
 
 
 settings = Settings()

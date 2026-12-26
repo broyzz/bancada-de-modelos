@@ -1,21 +1,23 @@
 {
-  "atualizado_em": "2025-12-01",
+  "atualizado_em": "2026-12-26",
+  "fonte": "https://ai.google.dev/gemini-api/docs/pricing",
+  "observacao": "Camada paga padrao, USD por milhao de tokens. gemini-3.6-flash e gemini-3.8-flash usam o preco valido a partir de 2027-01-01; ate 2026-12-31 custam metade.",
   "modelos": {
-    "gemini-2.0-flash": {
-      "entrada_por_milhao": 0.10,
-      "saida_por_milhao": 0.40
+    "gemini-3.8-flash": {
+      "entrada_por_milhao": 1.50,
+      "saida_por_milhao": 7.50
     },
-    "gemini-2.0-flash-lite": {
-      "entrada_por_milhao": 0.075,
-      "saida_por_milhao": 0.30
+    "gemini-3.6-flash": {
+      "entrada_por_milhao": 1.50,
+      "saida_por_milhao": 7.50
     },
-    "gemini-1.5-flash": {
-      "entrada_por_milhao": 0.075,
-      "saida_por_milhao": 0.30
+    "gemini-3.5-flash-lite": {
+      "entrada_por_milhao": 0.30,
+      "saida_por_milhao": 2.50
     },
-    "gemini-1.5-pro": {
-      "entrada_por_milhao": 1.25,
-      "saida_por_milhao": 5.00
+    "gemini-3.1-flash-lite": {
+      "entrada_por_milhao": 0.25,
+      "saida_por_milhao": 1.50
     }
   }
 }

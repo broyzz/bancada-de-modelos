@@ -34,7 +34,7 @@ def _resultado_ok(modelo: str) -> ResultadoExtracao:
 
 def test_extrair_imagem_usa_gemini_por_padrao() -> None:
     with patch("bancada_de_modelos.extrator._chamar_gemini_imagem", return_value=_OK) as mock:
-        extrair_imagem(b"bytes da imagem", "gemini-2.0-flash")
+        extrair_imagem(b"bytes da imagem", "gemini-3.6-flash")
     mock.assert_called_once()
 
 
@@ -47,7 +47,7 @@ def test_extrair_imagem_rejeita_modelo_sem_visao() -> None:
 
 def test_extrair_imagem_usa_mesmo_formato_do_texto() -> None:
     with patch("bancada_de_modelos.extrator._chamar_gemini_imagem", return_value=_OK):
-        resultado = extrair_imagem(b"bytes da imagem", "gemini-2.0-flash")
+        resultado = extrair_imagem(b"bytes da imagem", "gemini-3.6-flash")
     assert resultado.nota is not None
     assert isinstance(resultado.nota, NotaFiscal)
     assert resultado.nota.fornecedor == "Papelaria Central"
@@ -61,7 +61,7 @@ def test_rota_imagem_retorna_lista() -> None:
         resp = client.post(
             "/comparacoes/imagem",
             files={"imagem": ("nota.jpg", b"bytes", "image/jpeg")},
-            data={"modelos": "gemini-2.0-flash"},
+            data={"modelos": "gemini-3.6-flash"},
         )
 
     assert resp.status_code == 200

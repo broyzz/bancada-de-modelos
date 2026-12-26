@@ -50,7 +50,7 @@ def _resultado_certo(texto: str, modelo: str) -> ResultadoExtracao:
 
 def test_avaliar_modelo_conta_acertos() -> None:
     with patch("bancada_de_modelos.avaliar.extrair", side_effect=_resultado_certo):
-        resultado = avaliar_modelo(_NOTAS, "gemini-2.0-flash")
+        resultado = avaliar_modelo(_NOTAS, "gemini-3.6-flash")
 
     assert resultado["total"] == 2
     assert resultado["invalidas"] == 0
@@ -63,7 +63,7 @@ def test_avaliar_modelo_conta_invalidas() -> None:
         return ResultadoExtracao(modelo=modelo, nota=None, tentativas=2, erro="erro")
 
     with patch("bancada_de_modelos.avaliar.extrair", side_effect=_falhar):
-        resultado = avaliar_modelo(_NOTAS, "gemini-2.0-flash")
+        resultado = avaliar_modelo(_NOTAS, "gemini-3.6-flash")
 
     assert resultado["invalidas"] == 2
     for campo in ["fornecedor", "cnpj", "data", "valor"]:
@@ -73,7 +73,7 @@ def test_avaliar_modelo_conta_invalidas() -> None:
 def test_gerar_tabela_tem_colunas_corretas() -> None:
     dados = [
         {
-            "modelo": "gemini-2.0-flash",
+            "modelo": "gemini-3.6-flash",
             "total": 2,
             "invalidas": 0,
             "falhas": 1,
@@ -83,7 +83,7 @@ def test_gerar_tabela_tem_colunas_corretas() -> None:
         }
     ]
     tabela = gerar_tabela(dados)
-    assert "gemini-2.0-flash" in tabela
+    assert "gemini-3.6-flash" in tabela
     assert "fornecedor" in tabela
     assert "2/2" in tabela
     assert "1/2" in tabela
@@ -100,7 +100,7 @@ def test_valor_com_menos_casas_decimais_conta_como_acerto() -> None:
         return ResultadoExtracao(modelo=modelo, nota=nota)
 
     with patch("bancada_de_modelos.avaliar.extrair", side_effect=_valor_numerico):
-        resultado = avaliar_modelo(_NOTAS, "gemini-2.0-flash")
+        resultado = avaliar_modelo(_NOTAS, "gemini-3.6-flash")
 
     assert resultado["acertos"]["valor"] == 2
 
@@ -112,7 +112,7 @@ def test_falha_em_uma_nota_nao_derruba_a_avaliacao() -> None:
         return _resultado_certo(texto, modelo)
 
     with patch("bancada_de_modelos.avaliar.extrair", side_effect=_falhar_na_primeira):
-        resultado = avaliar_modelo(_NOTAS, "gemini-2.0-flash")
+        resultado = avaliar_modelo(_NOTAS, "gemini-3.6-flash")
 
     assert resultado["falhas"] == 1
     assert resultado["invalidas"] == 0

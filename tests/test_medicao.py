@@ -4,10 +4,10 @@ from bancada_de_modelos.medicao import Medicao, calcular_custo
 
 
 def test_custo_calculado_corretamente() -> None:
-    # gemini-2.0-flash: entrada $0.10/M, saída $0.40/M
-    # 1000 tokens entrada = $0.0001, 500 tokens saída = $0.0002 → total $0.0003
-    custo = calcular_custo("gemini-2.0-flash", 1000, 500)
-    assert custo == Decimal("0.000300")
+    # gemini-3.6-flash: entrada $1.50/M, saída $7.50/M
+    # 1000 tokens entrada = $0.0015, 500 tokens saída = $0.00375 → total $0.00525
+    custo = calcular_custo("gemini-3.6-flash", 1000, 500)
+    assert custo == Decimal("0.005250")
 
 
 def test_custo_nulo_para_modelo_sem_preco() -> None:
@@ -16,9 +16,9 @@ def test_custo_nulo_para_modelo_sem_preco() -> None:
 
 
 def test_custo_nulo_quando_tokens_ausentes() -> None:
-    assert calcular_custo("gemini-2.0-flash", None, 500) is None
-    assert calcular_custo("gemini-2.0-flash", 1000, None) is None
-    assert calcular_custo("gemini-2.0-flash", None, None) is None
+    assert calcular_custo("gemini-3.6-flash", None, 500) is None
+    assert calcular_custo("gemini-3.6-flash", 1000, None) is None
+    assert calcular_custo("gemini-3.6-flash", None, None) is None
 
 
 def test_medicao_aceita_custo_nulo() -> None:

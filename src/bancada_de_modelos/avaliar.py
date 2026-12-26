@@ -2,7 +2,7 @@
 
 Uso:
     python -m bancada_de_modelos.avaliar
-    python -m bancada_de_modelos.avaliar gemini-2.0-flash,gemma3:1b
+    python -m bancada_de_modelos.avaliar gemini-3.6-flash,gemma3:1b
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
+from bancada_de_modelos.config import settings
 from bancada_de_modelos.extrator import extrair
 from bancada_de_modelos.nota import NotaFiscal
 
@@ -101,7 +102,7 @@ def gerar_tabela(resultados: list[dict[str, Any]]) -> str:
 
 def main() -> None:
     args = sys.argv[1:]
-    modelos = args[0].split(",") if args else ["gemini-2.0-flash"]
+    modelos = args[0].split(",") if args else [settings.modelo_padrao]
     notas = _carregar_notas(_NOTAS_PADRAO)
 
     print(f"Avaliando {len(notas)} notas com {len(modelos)} modelo(s)...\n")
