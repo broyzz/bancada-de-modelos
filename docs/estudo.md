@@ -701,3 +701,39 @@ for nota in notas:
 1. Por que a pausa fica fora da medição de tempo?
 2. Por que uma nota pode gastar duas chamadas do limite?
 3. Por que mostrar um custo simulado se o uso é gratuito?
+
+### Tarefa 17 — Início com um comando
+
+**Arquivos criados/modificados:**
+- `start.py` — prepara o `.env`, mostra o que falta e roda a API, a avaliação e os testes
+- `tests/test_start.py` — 4 testes
+- `README.md` — reescrito para quem ainda não conhece o projeto
+
+**Conceitos novos:**
+
+#### argparse
+- O que é: módulo do Python que lê os argumentos digitados no terminal.
+- Que problema resolve: valida os comandos e gera a ajuda (`uv run start.py --help`).
+- Onde usei: `main` em `start.py`.
+- Minha dúvida:
+
+```python
+import argparse
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--porta", default="8001")
+print(parser.parse_args().porta)
+```
+
+#### subprocess.run
+- O que é: roda outro programa e espera ele terminar.
+- Onde usei: `rodar`, que chama FastAPI, ruff, mypy e pytest com o mesmo Python do projeto (`sys.executable`).
+- Minha dúvida:
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que `criar_env` nunca sobrescreve um `.env` existente?
+2. Por que usar `sys.executable` em vez de escrever `python`?
+3. O que o `uv run` faz antes de executar o `start.py` em um computador novo?

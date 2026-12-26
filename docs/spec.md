@@ -28,6 +28,7 @@ Enviar a mesma tarefa a vários modelos e comparar acerto, tempo e custo, para e
 Porta 8001.
 - `POST /comparacoes` com `{"texto": "...", "modelos": ["..."]}` devolve um resultado por modelo.
 - `POST /respostas/stream` envia a resposta aos poucos. O cabeçalho `X-Tempo-Primeiro-Trecho` traz os segundos até o primeiro trecho. Se o modelo falhar antes dele, devolve 502.
+- `uv run start.py` prepara o `.env` e inicia a API; também aceita `verificar`, `avaliar` e `testar`.
 - `python -m bancada_de_modelos.avaliar` gera a tabela em Markdown.
 
 ## Critérios de aceite
@@ -73,6 +74,7 @@ Porta 8001.
 14. ~~CI, `.env.example` e README.~~ ✓
 15. Rodar as 20 notas com modelos reais e publicar a tabela no README.
 16. ~~Uso gratuito: pausa entre as notas e custo identificado como simulação.~~ ✓
+17. ~~`start.py` e README para uso público.~~ ✓
 
 ## Decisões minhas em aberto
 - [x] Qual provedor de nuvem usar? → **Gemini** (google-generativeai), pela camada gratuita.

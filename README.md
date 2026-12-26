@@ -1,155 +1,153 @@
 # Bancada de Modelos
 
-Envia a mesma tarefa a vários modelos de IA e compara acerto, tempo e custo — para escolher com base em números, não em fama.
+[![CI](https://github.com/broyzz/bancada-de-modelos/actions/workflows/ci.yml/badge.svg)](https://github.com/broyzz/bancada-de-modelos/actions/workflows/ci.yml)
 
-## O que faz
+API que envia a mesma nota fiscal a vários modelos de IA e compara acerto, tempo e custo, para escolher o modelo com base em números.
 
-- **Extração**: recebe o texto de uma nota fiscal e devolve fornecedor, CNPJ, data e valor validados.
-- **Comparação simultânea**: envia a mesma tarefa a dois ou mais modelos ao mesmo tempo.
-- **Retry automático**: se a resposta vier em formato inválido, tenta novamente com o erro no prompt.
-- **Medição**: registra tempo, tokens e custo estimado de cada chamada.
-- **Modelo local**: funciona com Ollama (ex: `gemma3:1b`) sem mudar código — só a configuração.
-- **Streaming**: rota que mostra a resposta aos poucos e mede o tempo até o primeiro trecho.
-- **Imagem**: extrai os mesmos campos de uma foto de nota fiscal (requer modelo com visão).
-- **Avaliação**: roda um conjunto de 20 notas conferidas e gera tabela comparativa em Markdown.
+Funciona com o **Gemini** (nuvem, camada gratuita) e com o **Ollama** (modelos locais). É um projeto de estudo, feito com Python, FastAPI e Pydantic.
 
-## Pré-requisitos
+## Início rápido
 
-- Python 3.13+
-- [uv](https://docs.astral.sh/uv/)
-- Chave de API do Gemini (para modelos de nuvem)
-- [Ollama](https://ollama.ai) com `gemma3:1b` instalado (para modelo local)
+**1. Instale o [Git](https://git-scm.com/downloads) e o [uv](https://docs.astral.sh/uv/getting-started/installation/).** O uv baixa o Python 3.13 se você não tiver.
 
-## Uso gratuito
-
-- **Ollama**: roda no seu computador, sem chave e sem cobrança.
-- **Gemini**: crie a chave no [Google AI Studio](https://aistudio.google.com/apikey) em um projeto **sem conta de faturamento vinculada**. Ao passar do limite gratuito, as chamadas falham com erro de limite. O código não consegue verificar se o projeto tem faturamento: confira no AI Studio.
-- **Custo exibido**: simula o preço da camada paga, para comparar modelos. Não é uma cobrança.
-- **Limites**: variam por projeto e aparecem no [painel do AI Studio](https://aistudio.google.com/rate-limit). Se houver falhas por limite, aumente `PAUSA_GEMINI_SEGUNDOS`.
-- **Privacidade**: na camada gratuita, o Google pode usar o conteúdo enviado para melhorar seus produtos. Envie só notas fictícias.
-
-## Instalação
+**2. Baixe o projeto e inicie:**
 
 ```bash
 git clone https://github.com/broyzz/bancada-de-modelos
 cd bancada-de-modelos
-uv sync
-cp .env.example .env
-# edite .env e adicione sua GEMINI_API_KEY
+uv run start.py
 ```
 
-## Configuração
+O `start.py` instala as dependências, cria o arquivo `.env`, mostra o que falta configurar e inicia a API.
 
-Variáveis em `.env`:
+**3. Configure pelo menos um modelo:**
 
-| Variável | Padrão | Descrição |
-|----------|--------|-----------|
-| `GEMINI_API_KEY` | _(obrigatório para nuvem)_ | Chave da API Gemini |
-| `OLLAMA_URL` | `http://localhost:11434` | URL do servidor Ollama |
-| `MODELO_PADRAO` | `gemini-3.6-flash` | Modelo usado quando nenhum é especificado |
-| `PAUSA_GEMINI_SEGUNDOS` | `6` | Pausa entre as notas na avaliação com Gemini |
+| Opção | O que fazer |
+|-------|-------------|
+| Gemini | Crie uma chave no [Google AI Studio](https://aistudio.google.com/apikey) e coloque em `GEMINI_API_KEY` no `.env` |
+| Ollama | Instale o [Ollama](https://ollama.com), rode `ollama pull gemma3:1b` e coloque `MODELO_PADRAO=gemma3:1b` no `.env` |
 
-Para trocar para o modelo local, basta alterar `MODELO_PADRAO=gemma3:1b` — nenhum código muda.
+Com os dois configurados, dá para comparar nuvem e local.
 
-## Como usar
+**4. Reinicie** com `Ctrl+C` e `uv run start.py`. Depois abra <http://localhost:8001/docs>, escolha uma rota e clique em **Try it out**.
 
-### Rodar o servidor
+## Comandos
 
-```bash
-uv run fastapi dev src/bancada_de_modelos/main.py --port 8001
-```
+| Comando | O que faz |
+|---------|-----------|
+| `uv run start.py` | Inicia a API na porta 8001 |
+| `uv run start.py --porta 9000` | Inicia em outra porta |
+| `uv run start.py verificar` | Mostra quais modelos estão configurados |
+| `uv run start.py avaliar` | Avalia o modelo padrão com 20 notas |
+| `uv run start.py avaliar --modelos gemini-3.6-flash,gemma3:1b` | Compara os modelos escolhidos |
+| `uv run start.py testar` | Roda formatação, lint, tipos e testes |
 
-### Comparar modelos via API
+Os testes usam modelos simulados: não precisam de chave e não chamam nenhuma API.
+
+## Rotas
+
+| Rota | O que faz |
+|------|-----------|
+| `GET /health` | Confirma que a API está no ar |
+| `POST /comparacoes` | Extrai os dados de um texto com um ou mais modelos |
+| `POST /comparacoes/imagem` | Faz o mesmo com a imagem de uma nota (só Gemini) |
+| `POST /respostas/stream` | Envia a resposta aos poucos |
+
+Se nenhum modelo for informado, a API usa o `MODELO_PADRAO`. Os exemplos abaixo são para Bash; no Windows, é mais fácil usar a página `/docs`.
+
+### Comparar modelos
 
 ```bash
 curl -X POST http://localhost:8001/comparacoes \
   -H "Content-Type: application/json" \
-  -d '{"texto": "NF Papelaria Modelo\nCNPJ: 12.345.678/0001-90\nData: 2024-03-15\nTotal: R$150,00", "modelos": ["gemini-3.6-flash"]}'
+  -d '{"texto": "NF Papelaria Modelo\nCNPJ: 12.345.678/0001-90\nData: 2024-03-15\nTotal: R$150,00", "modelos": ["gemini-3.6-flash", "gemma3:1b"]}'
 ```
 
-Resposta (uma entrada por modelo):
+A resposta traz um item por modelo. Exemplo ilustrativo de um item:
 
 ```json
-[
-  {
-    "modelo": "gemini-3.6-flash",
-    "nota": {"fornecedor": "Papelaria Modelo", "cnpj": "12.345.678/0001-90", "data": "2024-03-15", "valor": "150.00"},
-    "tentativas": 1,
-    "erro": null,
-    "medicao": {"tempo_segundos": 1.2, "tokens_entrada": 150, "tokens_saida": 45, "custo": "0.000563"}
-  }
-]
+{
+  "modelo": "gemini-3.6-flash",
+  "nota": {"fornecedor": "Papelaria Modelo", "cnpj": "12.345.678/0001-90", "data": "2024-03-15", "valor": "150.00"},
+  "tentativas": 1,
+  "erro": null,
+  "medicao": {"tempo_segundos": 1.2, "tokens_entrada": 150, "tokens_saida": 45, "custo": "0.000563"}
+}
 ```
 
-### Streaming
+Se um modelo falhar, `erro` explica o motivo e os outros resultados são devolvidos normalmente.
+
+### Enviar uma imagem
+
+```bash
+curl -X POST http://localhost:8001/comparacoes/imagem \
+  -F "imagem=@nota_ficticia.jpg" \
+  -F "modelos=gemini-3.6-flash"
+```
+
+### Receber aos poucos
 
 ```bash
 curl -i -N -X POST http://localhost:8001/respostas/stream \
   -H "Content-Type: application/json" \
-  -d '{"texto": "...", "modelo": "gemini-3.6-flash"}'
+  -d '{"texto": "NF Papelaria Modelo, CNPJ 12.345.678/0001-90, 15/03/2024, R$150,00"}'
 ```
 
 O cabeçalho `X-Tempo-Primeiro-Trecho` traz os segundos até o primeiro trecho.
 
-### Extração por imagem
+## Configuração
 
-```bash
-curl -X POST http://localhost:8001/comparacoes/imagem \
-  -F "imagem=@nota_fiscal.jpg" \
-  -F "modelos=gemini-3.6-flash"
-```
+Variáveis do arquivo `.env`:
 
-### Tabela de avaliação
+| Variável | Padrão | Descrição |
+|----------|--------|-----------|
+| `GEMINI_API_KEY` | vazio | Chave do Gemini. Só é necessária para usar o Gemini |
+| `OLLAMA_URL` | `http://localhost:11434` | Endereço do Ollama |
+| `MODELO_PADRAO` | `gemini-3.6-flash` | Modelo usado quando nenhum é informado |
+| `PAUSA_GEMINI_SEGUNDOS` | `6` | Pausa entre as notas na avaliação com o Gemini |
 
-```bash
-# modelo padrão
-uv run python -m bancada_de_modelos.avaliar
+Nomes com `gemini` usam o Gemini. Qualquer outro nome é enviado ao Ollama.
 
-# múltiplos modelos
-uv run python -m bancada_de_modelos.avaliar gemini-3.6-flash,gemini-3.5-flash-lite
-```
+## Avaliação
 
-Exemplo do formato (números ilustrativos, não são uma medição real):
+O comando `avaliar` usa as 20 notas fictícias de `data/notas_avaliacao.json` e gera uma tabela com o acerto de cada campo (fornecedor, CNPJ, data e valor), respostas em formato inválido, falhas na chamada, tempo mediano e custo simulado por 100 notas.
 
-| Métrica | gemini-3.6-flash |
-| --- | --- |
-| fornecedor | 18/20 |
-| cnpj | 15/20 |
-| data | 20/20 |
-| valor | 19/20 |
-| formato inválido | 1/20 |
-| falhas na chamada | 0/20 |
-| tempo mediano | 1.2 s |
-| custo/100 notas (simulado) | $0.05 |
+> A tabela com resultados de modelos reais ainda será publicada aqui.
 
-## Testes
+## Custo e privacidade
 
-```bash
-uv run pytest
-uv run ruff check .
-uv run mypy
-```
+- **Ollama:** roda no seu computador, sem chave e sem cobrança.
+- **Gemini:** para usar só a camada gratuita, crie a chave em um projeto **sem conta de faturamento vinculada**. O código não consegue verificar isso.
+- **Custo exibido:** simula o preço da camada paga, para comparar modelos. Não é uma cobrança. Os preços ficam em `precos.json`, com a data da consulta.
+- **Dados:** use só notas fictícias. Na camada gratuita, o Google pode usar o conteúdo enviado para melhorar seus produtos.
+- **Chave:** fica no `.env`, que o Git ignora. Nunca a publique.
+- **Acesso:** a API não tem login. Use-a só no seu computador.
 
-Os testes usam modelos simulados (mocks) e não consomem créditos de API.
+## Problemas comuns
+
+| Sintoma | Solução |
+|---------|---------|
+| `uv` não é reconhecido | Feche e abra o terminal depois de instalar |
+| Porta 8001 em uso | `uv run start.py --porta 9000` |
+| Ollama sem resposta | Abra o Ollama e confira com `uv run start.py verificar` |
+| Erro 404 do Ollama | O modelo não foi baixado. Rode `ollama pull gemma3:1b` |
+| Erro 429 do Gemini | Limite gratuito atingido. Aumente `PAUSA_GEMINI_SEGUNDOS` ou veja seus limites no [AI Studio](https://aistudio.google.com/rate-limit) |
+| Erro de chave inválida | Confira `GEMINI_API_KEY` no `.env` e reinicie |
 
 ## Estrutura
 
 ```
+start.py                      # inicia a API e roda os outros comandos
 src/bancada_de_modelos/
-├── nota.py        # modelo NotaFiscal (Pydantic)
-├── extrator.py    # extração, retry, streaming, imagem
-├── comparador.py  # comparação concorrente com semáforo
-├── medicao.py     # tempo, tokens e custo
-├── precos.json    # tabela de preços por modelo (atualizar periodicamente)
-├── avaliar.py     # script CLI de avaliação
-├── config.py      # settings via .env
-└── main.py        # rotas FastAPI
-data/
-└── notas_avaliacao.json  # 20 notas fictícias conferidas
+├── main.py                   # rotas da API
+├── extrator.py               # chamadas aos modelos, nova tentativa e streaming
+├── comparador.py             # comparação simultânea
+├── nota.py                   # formato e validação da nota
+├── medicao.py                # tempo, tokens e custo
+├── avaliar.py                # tabela comparativa
+├── config.py                 # leitura do .env
+└── precos.json               # preços por modelo
+data/notas_avaliacao.json     # 20 notas fictícias com a resposta esperada
+tests/                        # testes automáticos
+docs/                         # especificação e diário de estudo
 ```
-
-## Notas importantes
-
-- Use apenas notas **fictícias**. Nunca envie documentos reais.
-- Atualize `precos.json` periodicamente — os preços dos modelos mudam.
-- Os testes são todos com mocks e não gastam dinheiro.
