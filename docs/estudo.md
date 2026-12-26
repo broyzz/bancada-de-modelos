@@ -14,6 +14,53 @@ Preencha com suas palavras e copie o bloco para cada conceito novo.
 - Quando eu não usaria:
 - Minha dúvida:
 
+### Tarefa 2 — Chamada direta a um modelo e validação
+
+**Arquivos criados/modificados:**
+- `src/bancada_de_modelos/extrator.py` — função `extrair(texto, modelo)` que chama Gemini ou Ollama e valida a resposta
+- `src/bancada_de_modelos/config.py` — adicionados `gemini_api_key`, `ollama_url` e `modelo_padrao`
+- `tests/test_extrator.py` — 5 testes com mocks das chamadas de API
+
+**Conceitos novos:**
+
+#### unittest.mock.patch
+- O que é: substitui temporariamente uma função por um objeto controlável durante o teste.
+- Que problema resolve: permite testar código que chama APIs externas sem fazer chamadas reais.
+- Onde usei: `patch("bancada_de_modelos.extrator._chamar_modelo", return_value=_NOTA_JSON)` evita chamar o Gemini.
+- O que acontece quando dá errado: se o nome do caminho estiver errado, o mock não é aplicado e o teste chama a função real.
+- Quando eu não usaria: quando quero testar a integração real (testes de integração).
+- Minha dúvida:
+
+```python
+from unittest.mock import patch
+
+with patch("modulo.funcao", return_value="resposta simulada"):
+    resultado = funcao_que_chama_modulo()
+# fora do `with`, a função original é restaurada
+```
+
+#### Importação lazy (dentro da função)
+- O que é: importar uma biblioteca somente quando a função que a usa é chamada.
+- Que problema resolve: evita que testes quebrem ao importar o módulo quando a biblioteca não está instalada ou não precisa ser carregada.
+- Onde usei: `from google import genai` dentro de `_chamar_gemini` — testes que mocam `_chamar_gemini` nunca chegam nessa linha.
+- O que acontece quando dá errado: se a biblioteca não estiver instalada e a função for chamada sem mock, importa o erro na hora da chamada.
+- Quando eu não usaria: quando a biblioteca é usada por toda a aplicação e o custo de importação importa.
+- Minha dúvida:
+
+```python
+def _chamar_gemini(prompt: str, modelo: str) -> str:
+    from google import genai  # importado só quando esta função é chamada
+    ...
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que mocamos `_chamar_modelo` em vez de `_chamar_gemini` diretamente nos primeiros testes?
+2. Se eu mudar `GEMINI_API_KEY` no `.env` mas o teste usa mock, o teste usa a chave real? Por quê?
+3. O que acontece se o modelo retornar um JSON válido mas com um campo a mais que não existe no `NotaFiscal`?
+
 ## Tarefas concluídas
 
 ### Tarefa 1 — Formato da nota em Pydantic, com testes
