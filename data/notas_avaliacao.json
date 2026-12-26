@@ -1,0 +1,122 @@
+[
+  {
+    "id": "nota_001",
+    "descricao": "formato padrao simples",
+    "texto": "NOTA FISCAL\nFornecedor: Papelaria Modelo Ltda\nCNPJ: 12.345.678/0001-90\nData: 2024-03-15\nTotal: R$ 150,00",
+    "esperado": {"fornecedor": "Papelaria Modelo Ltda", "cnpj": "12.345.678/0001-90", "data": "2024-03-15", "valor": "150.00"}
+  },
+  {
+    "id": "nota_002",
+    "descricao": "data no formato brasileiro DD/MM/AAAA",
+    "texto": "RECIBO\nEmpresa: TechSuprimentos SA\nCNPJ: 98.765.432/0001-10\nData de emissao: 10/07/2024\nValor: R$ 2.300,00",
+    "esperado": {"fornecedor": "TechSuprimentos SA", "cnpj": "98.765.432/0001-10", "data": "2024-07-10", "valor": "2300.00"}
+  },
+  {
+    "id": "nota_003",
+    "descricao": "valor com centavos",
+    "texto": "NF-e 000123\nEmitente: Grafica Rapida ME\nCNPJ: 11.222.333/0001-44\nEmissao: 2024-01-22\nTotal da nota: R$ 89,90",
+    "esperado": {"fornecedor": "Grafica Rapida ME", "cnpj": "11.222.333/0001-44", "data": "2024-01-22", "valor": "89.90"}
+  },
+  {
+    "id": "nota_004",
+    "descricao": "varios itens com total",
+    "texto": "Nota Fiscal Eletronica\nFornecedor: Distribuidora Norte Ltda\nCNPJ: 55.666.777/0002-33\nData: 05/11/2024\nItem 1 - Caneta: R$ 12,00\nItem 2 - Papel A4: R$ 45,00\nItem 3 - Pasta: R$ 18,50\nTOTAL: R$ 75,50",
+    "esperado": {"fornecedor": "Distribuidora Norte Ltda", "cnpj": "55.666.777/0002-33", "data": "2024-11-05", "valor": "75.50"}
+  },
+  {
+    "id": "nota_005",
+    "descricao": "valor alto com ponto separador de milhar",
+    "texto": "NF Servicos\nPrestador: Consultoria Alfa SC\nCNPJ: 22.111.000/0001-55\nData emissao: 2024-08-30\nValor total: R$ 15.000,00",
+    "esperado": {"fornecedor": "Consultoria Alfa SC", "cnpj": "22.111.000/0001-55", "data": "2024-08-30", "valor": "15000.00"}
+  },
+  {
+    "id": "nota_006",
+    "descricao": "texto verboso estilo formal",
+    "texto": "NOTA FISCAL DE PRESTACAO DE SERVICOS\nRazao Social do Prestador: Limpeza Total Eireli\nCadastro Nacional de Pessoas Juridicas: 33.444.555/0001-66\nData de Competencia: 15 de abril de 2024\nValor Bruto dos Servicos: R$ 500,00",
+    "esperado": {"fornecedor": "Limpeza Total Eireli", "cnpj": "33.444.555/0001-66", "data": "2024-04-15", "valor": "500.00"}
+  },
+  {
+    "id": "nota_007",
+    "descricao": "mes por extenso",
+    "texto": "Recibo de pagamento\nFornecedor: Buffet Sabor & Arte\nCNPJ: 44.555.666/0001-77\nData: 20 de junho de 2024\nValor: R$ 3.600,00",
+    "esperado": {"fornecedor": "Buffet Sabor & Arte", "cnpj": "44.555.666/0001-77", "data": "2024-06-20", "valor": "3600.00"}
+  },
+  {
+    "id": "nota_008",
+    "descricao": "CNPJ sem mascara no texto",
+    "texto": "NF 000456\nEmitente: Petroleo Rapido Ltda\nCNPJ: 55666777000188\nData: 2024-02-28\nTotal: R$ 420,00",
+    "esperado": {"fornecedor": "Petroleo Rapido Ltda", "cnpj": "55.666.777/0001-88", "data": "2024-02-28", "valor": "420.00"}
+  },
+  {
+    "id": "nota_009",
+    "descricao": "campos com ruido (numero da nota, endereco)",
+    "texto": "NOTA FISCAL 2024/0789\nEmitente: Farmacia Bem-Estar\nEndereco: Rua das Flores 100, SP\nCNPJ: 66.777.888/0001-99\nData emissao: 03/09/2024\nMedicamentos: R$ 230,75",
+    "esperado": {"fornecedor": "Farmacia Bem-Estar", "cnpj": "66.777.888/0001-99", "data": "2024-09-03", "valor": "230.75"}
+  },
+  {
+    "id": "nota_010",
+    "descricao": "valor em formato alternativo sem virgula",
+    "texto": "Fatura\nPrestador: Academia Fitness Plus\nCNPJ: 77.888.999/0001-00\nData: 2024-12-01\nMensalidade: R$ 199.90",
+    "esperado": {"fornecedor": "Academia Fitness Plus", "cnpj": "77.888.999/0001-00", "data": "2024-12-01", "valor": "199.90"}
+  },
+  {
+    "id": "nota_011",
+    "descricao": "servico de TI",
+    "texto": "INVOICE\nPrestador: DevShop Brasil Ltda\nCNPJ: 88.999.000/0001-11\nData: 2024-05-10\nServico: Desenvolvimento web - R$ 7.500,00",
+    "esperado": {"fornecedor": "DevShop Brasil Ltda", "cnpj": "88.999.000/0001-11", "data": "2024-05-10", "valor": "7500.00"}
+  },
+  {
+    "id": "nota_012",
+    "descricao": "nota de supermercado com desconto",
+    "texto": "Nota Fiscal Consumidor\nEstabelecimento: Mercado Bom Preco\nCNPJ: 99.000.111/0003-22\nData: 18/10/2024\nSubtotal: R$ 320,00\nDesconto: R$ 20,00\nTotal a pagar: R$ 300,00",
+    "esperado": {"fornecedor": "Mercado Bom Preco", "cnpj": "99.000.111/0003-22", "data": "2024-10-18", "valor": "300.00"}
+  },
+  {
+    "id": "nota_013",
+    "descricao": "nome de empresa com sigla",
+    "texto": "NF-e\nEmitente: ABC Comercio e Servicos SS\nCNPJ: 10.203.040/0001-50\nEmissao: 25/01/2024\nValor: R$ 1.200,00",
+    "esperado": {"fornecedor": "ABC Comercio e Servicos SS", "cnpj": "10.203.040/0001-50", "data": "2024-01-25", "valor": "1200.00"}
+  },
+  {
+    "id": "nota_014",
+    "descricao": "servico de manutencao",
+    "texto": "Ordem de Servico / Nota Fiscal\nEmpresa executora: Manutencao Predial Express\nCNPJ: 20.304.050/0001-60\nData de conclusao: 2024-07-31\nMao de obra: R$ 850,00",
+    "esperado": {"fornecedor": "Manutencao Predial Express", "cnpj": "20.304.050/0001-60", "data": "2024-07-31", "valor": "850.00"}
+  },
+  {
+    "id": "nota_015",
+    "descricao": "nota com IPI e ICMS (valor total)",
+    "texto": "DANFE - Documento Auxiliar da NF-e\nFornecedor: Industria Metal Forte SA\nCNPJ: 30.405.060/0001-70\nData de Emissao: 12/04/2024\nValor Produtos: R$ 4.000,00\nIPI: R$ 200,00\nICMS: R$ 720,00\nValor Total NF: R$ 4.920,00",
+    "esperado": {"fornecedor": "Industria Metal Forte SA", "cnpj": "30.405.060/0001-70", "data": "2024-04-12", "valor": "4920.00"}
+  },
+  {
+    "id": "nota_016",
+    "descricao": "servico de transporte",
+    "texto": "CT-e / Nota Fiscal de Servico\nTransportadora: Logistica Veloz Eireli\nCNPJ: 40.506.070/0001-80\nData coleta: 08/03/2024\nFrete: R$ 650,00",
+    "esperado": {"fornecedor": "Logistica Veloz Eireli", "cnpj": "40.506.070/0001-80", "data": "2024-03-08", "valor": "650.00"}
+  },
+  {
+    "id": "nota_017",
+    "descricao": "nota com parcelas (valor total)",
+    "texto": "Nota Fiscal\nFornecedor: Moveis & Design Studio\nCNPJ: 50.607.080/0001-90\nData: 22/09/2024\nTotal da compra: R$ 6.000,00\n(3x sem juros de R$ 2.000,00)",
+    "esperado": {"fornecedor": "Moveis & Design Studio", "cnpj": "50.607.080/0001-90", "data": "2024-09-22", "valor": "6000.00"}
+  },
+  {
+    "id": "nota_018",
+    "descricao": "nota de energia eletrica",
+    "texto": "Fatura / Nota Fiscal\nEmpresa: Energia Sul Distribuidora SA\nCNPJ: 60.708.090/0001-01\nData de vencimento: 15/06/2024\nTotal da fatura: R$ 312,45",
+    "esperado": {"fornecedor": "Energia Sul Distribuidora SA", "cnpj": "60.708.090/0001-01", "data": "2024-06-15", "valor": "312.45"}
+  },
+  {
+    "id": "nota_019",
+    "descricao": "servico de saude",
+    "texto": "Recibo / NF de Servico de Saude\nClinica: Centro Medico Vida Saudavel\nCNPJ: 70.809.010/0001-12\nData atendimento: 2024-11-20\nConsulta + exames: R$ 580,00",
+    "esperado": {"fornecedor": "Centro Medico Vida Saudavel", "cnpj": "70.809.010/0001-12", "data": "2024-11-20", "valor": "580.00"}
+  },
+  {
+    "id": "nota_020",
+    "descricao": "assinatura mensal com data americana",
+    "texto": "Tax Invoice\nVendor: SaaS Plataforma Digital Ltda\nCNPJ: 80.910.020/0001-23\nDate: 2024-12-31\nMonthly subscription: R$ 299,00",
+    "esperado": {"fornecedor": "SaaS Plataforma Digital Ltda", "cnpj": "80.910.020/0001-23", "data": "2024-12-31", "valor": "299.00"}
+  }
+]

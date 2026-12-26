@@ -1,0 +1,88 @@
+"""Testes para o script de avaliação."""
+
+from decimal import Decimal
+from unittest.mock import patch
+
+from bancada_de_modelos.avaliar import avaliar_modelo, gerar_tabela
+from bancada_de_modelos.extrator import ResultadoExtracao
+from bancada_de_modelos.medicao import Medicao
+from bancada_de_modelos.nota import NotaFiscal
+
+_NOTAS = [
+    {
+        "id": "nota_001",
+        "texto": "qualquer texto",
+        "esperado": {
+            "fornecedor": "Papelaria Modelo Ltda",
+            "cnpj": "12.345.678/0001-90",
+            "data": "2024-03-15",
+            "valor": "150.00",
+        },
+    },
+    {
+        "id": "nota_002",
+        "texto": "outro texto",
+        "esperado": {
+            "fornecedor": "TechSuprimentos SA",
+            "cnpj": "98.765.432/0001-10",
+            "data": "2024-07-10",
+            "valor": "2300.00",
+        },
+    },
+]
+
+
+def _nota_correta(esperado: dict) -> NotaFiscal:
+    return NotaFiscal(**esperado)
+
+
+def _resultado_certo(texto: str, modelo: str) -> ResultadoExtracao:
+    item = next(n for n in _NOTAS if n["texto"] == texto)
+    return ResultadoExtracao(
+        modelo=modelo,
+        nota=_nota_correta(item["esperado"]),
+        tentativas=1,
+        medicao=Medicao(
+            tempo_segundos=1.0, tokens_entrada=100, tokens_saida=50, custo=Decimal("0.00003")
+        ),
+    )
+
+
+def test_avaliar_modelo_conta_acertos() -> None:
+    with patch("bancada_de_modelos.avaliar.extrair", side_effect=_resultado_certo):
+        resultado = avaliar_modelo(_NOTAS, "gemini-2.0-flash")
+
+    assert resultado["total"] == 2
+    assert resultado["invalidas"] == 0
+    for campo in ["fornecedor", "cnpj", "data", "valor"]:
+        assert resultado["acertos"][campo] == 2
+
+
+def test_avaliar_modelo_conta_invalidas() -> None:
+    def _falhar(texto: str, modelo: str) -> ResultadoExtracao:
+        return ResultadoExtracao(modelo=modelo, nota=None, tentativas=2, erro="erro")
+
+    with patch("bancada_de_modelos.avaliar.extrair", side_effect=_falhar):
+        resultado = avaliar_modelo(_NOTAS, "gemini-2.0-flash")
+
+    assert resultado["invalidas"] == 2
+    for campo in ["fornecedor", "cnpj", "data", "valor"]:
+        assert resultado["acertos"][campo] == 0
+
+
+def test_gerar_tabela_tem_colunas_corretas() -> None:
+    dados = [
+        {
+            "modelo": "gemini-2.0-flash",
+            "total": 2,
+            "invalidas": 0,
+            "acertos": {"fornecedor": 2, "cnpj": 1, "data": 2, "valor": 2},
+            "tempo_mediano": 1.0,
+            "custo_por_100": 0.015,
+        }
+    ]
+    tabela = gerar_tabela(dados)
+    assert "gemini-2.0-flash" in tabela
+    assert "fornecedor" in tabela
+    assert "2/2" in tabela
+    assert "1/2" in tabela

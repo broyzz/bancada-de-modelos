@@ -62,7 +62,7 @@ Porta 8001.
 6. ~~Modelo local.~~ ✓
 7. ~~Streaming.~~ ✓
 8. ~~Imagem.~~ ✓
-9. Conjunto de avaliação, tabela e README.
+9. ~~Conjunto de avaliação, tabela e README.~~ ✓
 
 ## Decisões minhas em aberto
 - [x] Qual provedor de nuvem usar? → **Gemini** (google-generativeai), pela camada gratuita.

@@ -365,6 +365,55 @@ async def receber(arquivo: UploadFile):
 2. O que acontece se o cliente enviar uma imagem em PNG em vez de JPEG — o código funciona?
 3. Por que a rota `/comparacoes/imagem` usa `Form(default=...)` em vez de um corpo JSON?
 
+### Tarefa 9 — Conjunto de avaliação, tabela e README
+
+**Arquivos criados/modificados:**
+- `src/bancada_de_modelos/avaliar.py` — script CLI `python -m bancada_de_modelos.avaliar`
+- `data/notas_avaliacao.json` — 20 notas fictícias com resposta esperada
+- `README.md` — documentação completa do projeto
+- `tests/test_avaliar.py` — 3 testes do script de avaliação
+
+**Conceitos novos:**
+
+#### statistics.median e aggregate patterns
+- O que é: `median` retorna o valor do meio de uma lista ordenada; aggregates são funções que reduzem uma lista a um único número.
+- Que problema resolve: resumir o desempenho de um modelo em uma única métrica (ex: tempo mediano em vez de todos os tempos).
+- Onde usei: `median(tempos)` para tempo de resposta; `sum(custos) / total * 100` para custo por 100 notas.
+- O que acontece quando dá errado: `median([])` levanta `StatisticsError` — por isso uso `if tempos else None`.
+- Quando eu não usaria: quando outliers importam (use `mean`) ou quando preciso da distribuição completa.
+- Minha dúvida:
+
+```python
+from statistics import median
+tempos = [1.5, 0.8, 2.1, 1.2, 0.9]
+print(median(tempos))  # 1.2  (valor do meio após ordenar)
+```
+
+#### `__main__.py` vs `if __name__ == "__main__"`
+- O que é: `if __name__ == "__main__"` executa código somente quando o arquivo é rodado diretamente; `python -m modulo` executa o bloco `__main__` do módulo.
+- Que problema resolve: permite que o mesmo arquivo seja importado (para testes) e executado como script.
+- Onde usei: `if __name__ == "__main__": main()` em `avaliar.py` permite `python -m bancada_de_modelos.avaliar`.
+- O que acontece quando dá errado: se omitir, o código roda ao importar e quebra os testes.
+- Quando eu não usaria: quando o módulo é só biblioteca e nunca é executado diretamente.
+- Minha dúvida:
+
+```python
+# avaliar.py
+def main():
+    print("avaliando...")
+
+if __name__ == "__main__":
+    main()  # só roda com `python avaliar.py` ou `python -m bancada_de_modelos.avaliar`
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que `data/` fica fora de `src/` em vez de dentro do pacote?
+2. Se uma nota tiver `valor = Decimal("150")` e o esperado for `"150.00"`, o teste vai passar?
+3. O que mudaria no script se você quisesse rodar as 20 notas em paralelo (simultâneas) em vez de sequencial?
+
 ## Tarefas concluídas
 
 ### Tarefa 1 — Formato da nota em Pydantic, com testes
