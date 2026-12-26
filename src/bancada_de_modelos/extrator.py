@@ -1,10 +1,12 @@
 """Extração de campos de notas fiscais via LLM."""
 
 import json
+import time
 
 from pydantic import BaseModel, ValidationError
 
 from bancada_de_modelos.config import settings
+from bancada_de_modelos.medicao import Medicao, calcular_custo
 from bancada_de_modelos.nota import NotaFiscal
 
 PROMPT_EXTRACAO = """\
@@ -35,22 +37,41 @@ class ResultadoExtracao(BaseModel):
     nota: NotaFiscal | None = None
     tentativas: int = 1
     erro: str | None = None
+    medicao: Medicao | None = None
 
 
 def extrair(texto: str, modelo: str) -> ResultadoExtracao:
     """Envia o texto a um modelo, valida e tenta novamente se inválido."""
+    inicio = time.perf_counter()
     prompt = PROMPT_EXTRACAO.format(texto=texto)
-    resposta = _chamar_modelo(prompt, modelo)
+    resposta, tokens_in, tokens_out = _chamar_modelo(prompt, modelo)
+
+    tentativas = 1
+    nota = None
+    erro = None
 
     try:
-        return ResultadoExtracao(modelo=modelo, nota=_parsear_nota(resposta), tentativas=1)
+        nota = _parsear_nota(resposta)
     except (ValidationError, ValueError, json.JSONDecodeError) as exc:
+        tentativas = 2
         prompt2 = PROMPT_REEXTRACAO.format(erro=str(exc), texto=texto)
-        resposta2 = _chamar_modelo(prompt2, modelo)
+        resposta2, tokens_in2, tokens_out2 = _chamar_modelo(prompt2, modelo)
+        tokens_in = _somar(tokens_in, tokens_in2)
+        tokens_out = _somar(tokens_out, tokens_out2)
         try:
-            return ResultadoExtracao(modelo=modelo, nota=_parsear_nota(resposta2), tentativas=2)
+            nota = _parsear_nota(resposta2)
         except (ValidationError, ValueError, json.JSONDecodeError) as exc2:
-            return ResultadoExtracao(modelo=modelo, tentativas=2, erro=str(exc2))
+            erro = str(exc2)
+
+    medicao = Medicao(
+        tempo_segundos=round(time.perf_counter() - inicio, 3),
+        tokens_entrada=tokens_in,
+        tokens_saida=tokens_out,
+        custo=calcular_custo(modelo, tokens_in, tokens_out),
+    )
+    return ResultadoExtracao(
+        modelo=modelo, nota=nota, tentativas=tentativas, erro=erro, medicao=medicao
+    )
 
 
 def _parsear_nota(resposta: str) -> NotaFiscal:
@@ -58,13 +79,19 @@ def _parsear_nota(resposta: str) -> NotaFiscal:
     return NotaFiscal(**dados)
 
 
-def _chamar_modelo(prompt: str, modelo: str) -> str:
+def _somar(a: int | None, b: int | None) -> int | None:
+    if a is None and b is None:
+        return None
+    return (a or 0) + (b or 0)
+
+
+def _chamar_modelo(prompt: str, modelo: str) -> tuple[str, int | None, int | None]:
     if "gemini" in modelo.lower():
         return _chamar_gemini(prompt, modelo)
     return _chamar_ollama(prompt, modelo)
 
 
-def _chamar_gemini(prompt: str, modelo: str) -> str:
+def _chamar_gemini(prompt: str, modelo: str) -> tuple[str, int | None, int | None]:
     from google import genai
     from google.genai import types
 
@@ -76,10 +103,15 @@ def _chamar_gemini(prompt: str, modelo: str) -> str:
     )
     if resposta.text is None:
         raise ValueError("Modelo não retornou texto")
-    return resposta.text
+    uso = resposta.usage_metadata
+    return (
+        resposta.text,
+        uso.prompt_token_count if uso else None,
+        uso.candidates_token_count if uso else None,
+    )
 
 
-def _chamar_ollama(prompt: str, modelo: str) -> str:
+def _chamar_ollama(prompt: str, modelo: str) -> tuple[str, int | None, int | None]:
     import httpx
 
     r = httpx.post(
@@ -88,4 +120,9 @@ def _chamar_ollama(prompt: str, modelo: str) -> str:
         timeout=60.0,
     )
     r.raise_for_status()
-    return r.json()["response"]
+    dados = r.json()
+    return (
+        dados["response"],
+        dados.get("prompt_eval_count"),
+        dados.get("eval_count"),
+    )

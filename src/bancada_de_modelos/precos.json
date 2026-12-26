@@ -1,0 +1,21 @@
+{
+  "atualizado_em": "2025-12-01",
+  "modelos": {
+    "gemini-2.0-flash": {
+      "entrada_por_milhao": 0.10,
+      "saida_por_milhao": 0.40
+    },
+    "gemini-2.0-flash-lite": {
+      "entrada_por_milhao": 0.075,
+      "saida_por_milhao": 0.30
+    },
+    "gemini-1.5-flash": {
+      "entrada_por_milhao": 0.075,
+      "saida_por_milhao": 0.30
+    },
+    "gemini-1.5-pro": {
+      "entrada_por_milhao": 1.25,
+      "saida_por_milhao": 5.00
+    }
+  }
+}

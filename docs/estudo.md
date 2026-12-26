@@ -164,6 +164,56 @@ async def tarefa(i: int):
 2. Com `limite=2` e 10 modelos, quantas "rodadas" de chamadas acontecem no mínimo?
 3. O que `return_exceptions=True` muda no comportamento de `asyncio.gather`?
 
+### Tarefa 5 — Medição de tempo, tokens e custo
+
+**Arquivos criados/modificados:**
+- `src/bancada_de_modelos/medicao.py` — modelo `Medicao` e função `calcular_custo`
+- `src/bancada_de_modelos/precos.json` — tabela de preços por modelo (atualizar conforme necessário)
+- `src/bancada_de_modelos/extrator.py` — `_chamar_modelo` agora retorna `(texto, tokens_in, tokens_out)`; `extrair` preenche `ResultadoExtracao.medicao`
+- `tests/test_extrator.py` — mocks atualizados para a nova assinatura em tupla
+- `tests/test_medicao.py` — 4 testes de custo e modelo ausente
+
+**Conceitos novos:**
+
+#### Decimal vs float para dinheiro
+- O que é: `Decimal` representa números com precisão exata; `float` usa ponto flutuante binário com erros de arredondamento.
+- Que problema resolve: evita imprecisões como `0.1 + 0.2 = 0.30000000000000004` em cálculos financeiros.
+- Onde usei: `Medicao.custo` e todos os cálculos de preço usam `Decimal`.
+- O que acontece quando dá errado: com `float`, centavos podem aparecer ou desaparecer em totais.
+- Quando eu não usaria: em cálculos científicos onde `float` já é preciso o suficiente.
+- Minha dúvida:
+
+```python
+from decimal import Decimal
+# Errado para dinheiro:
+0.1 + 0.2  # → 0.30000000000000004
+# Correto:
+Decimal("0.1") + Decimal("0.2")  # → Decimal("0.3")
+```
+
+#### time.perf_counter
+- O que é: cronômetro de alta resolução para medir duração de trechos de código.
+- Que problema resolve: `time.time()` pode sofrer ajustes do sistema operacional; `perf_counter` é monotônico e preciso.
+- Onde usei: `inicio = time.perf_counter()` antes das chamadas; `time.perf_counter() - inicio` depois.
+- O que acontece quando dá errado: se o código lançar exceção entre o início e o fim, a medição pode não acontecer.
+- Quando eu não usaria: para converter para horário real do dia (use `time.time()` nesse caso).
+- Minha dúvida:
+
+```python
+import time
+inicio = time.perf_counter()
+resultado = funcao_lenta()
+duracao = time.perf_counter() - inicio  # em segundos, alta precisão
+```
+
+---
+
+**3 perguntas para você responder:**
+
+1. Por que `_chamar_modelo` retorna uma tupla de 3 elementos em vez de um objeto dedicado?
+2. O que `calcular_custo` retorna quando o modelo é Ollama (local)? Por quê?
+3. Se uma nota precisar de 2 tentativas, os tokens das duas chamadas são somados ou só o da segunda conta?
+
 ## Tarefas concluídas
 
 ### Tarefa 1 — Formato da nota em Pydantic, com testes
