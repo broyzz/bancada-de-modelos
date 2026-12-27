@@ -202,7 +202,7 @@ src/bancada_de_modelos/
 └── precos.json               # preços por modelo
 data/notas_avaliacao.json     # 20 notas fictícias com a resposta esperada
 tests/                        # testes automáticos
-docs/                         # especificação e diário de estudo
+docs/                         # especificação
 ```
 
 ## Licença
