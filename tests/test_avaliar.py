@@ -38,6 +38,7 @@ _NOTAS = [
 @pytest.fixture(autouse=True)
 def _sem_pausa(monkeypatch) -> None:
     monkeypatch.setattr(settings, "pausa_gemini_segundos", 0)
+    monkeypatch.setattr("bancada_de_modelos.avaliar.ESPERA_INICIAL_SEGUNDOS", 0)
 
 
 def _nota_correta(esperado: dict) -> NotaFiscal:
@@ -160,3 +161,41 @@ def test_lista_de_modelos_ignora_espacos_e_itens_vazios(
 
     chamados = [chamada.args[1] for chamada in mock_extrair.call_args_list]
     assert chamados == [modelo for modelo in esperados for _ in _NOTAS]
+
+
+class _ErroDaApi(Exception):
+    """Imita o erro do SDK do Gemini, que traz o código HTTP em `code`."""
+
+    def __init__(self, code: int, mensagem: str = "sobrecarga") -> None:
+        super().__init__(mensagem)
+        self.code = code
+
+
+@pytest.mark.parametrize(
+    ("erros", "chamadas", "falhas"),
+    [
+        ([_ErroDaApi(503), _ErroDaApi(429)], 3, 0),  # passageiros: tenta de novo e acerta
+        ([_ErroDaApi(503)] * 5, 5, 1),  # desiste depois de 5 tentativas
+        ([_ErroDaApi(400)], 1, 1),  # erro definitivo: não repete
+        ([_ErroDaApi(429, "GenerateRequestsPerDay")], 1, 1),  # cota do dia: não adianta esperar
+    ],
+)
+def test_so_repete_erros_passageiros(erros: list[Exception], chamadas: int, falhas: int) -> None:
+    nota = _NOTAS[0]
+    certo = _resultado_certo(str(nota["texto"]), "gemini-3.6-flash")
+    with patch("bancada_de_modelos.avaliar.extrair", side_effect=[*erros, certo]) as extrair:
+        resultado = avaliar_modelo([nota], "gemini-3.6-flash")
+
+    assert extrair.call_count == chamadas
+    assert resultado["falhas"] == falhas
+
+
+def test_carrega_o_modelo_local_antes_de_medir() -> None:
+    with (
+        patch("bancada_de_modelos.avaliar.extrair", side_effect=_resultado_certo),
+        patch("bancada_de_modelos.avaliar.httpx.post") as post,
+    ):
+        avaliar_modelo(_NOTAS, "gemma3:1b")
+
+    post.assert_called_once()
+    assert post.call_args.kwargs["json"] == {"model": "gemma3:1b"}

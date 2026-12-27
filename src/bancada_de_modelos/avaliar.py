@@ -15,16 +15,57 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
+import httpx
+
 from bancada_de_modelos.config import settings
-from bancada_de_modelos.extrator import extrair
+from bancada_de_modelos.extrator import ResultadoExtracao, extrair
 from bancada_de_modelos.nota import NotaFiscal
 
 CAMPOS = ["fornecedor", "cnpj", "data", "valor"]
 _NOTAS_PADRAO = Path(__file__).parent.parent.parent / "data" / "notas_avaliacao.json"
 
+ERROS_PASSAGEIROS = {429, 500, 503, 504}  # limite por minuto e sobrecarga do serviço
+TENTATIVAS_POR_NOTA = 5
+ESPERA_INICIAL_SEGUNDOS = 10
+TEMPO_PARA_CARREGAR_SEGUNDOS = 300
+
 
 def _carregar_notas(caminho: Path) -> list[dict[str, Any]]:
     return json.loads(caminho.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+
+
+def _extrair_com_espera(texto: str, modelo: str) -> ResultadoExtracao:
+    """Repete a chamada quando o serviço está sobrecarregado.
+
+    A espera fica fora do tempo medido, porque cada chamada a `extrair` mede só a si mesma.
+    """
+    for tentativa in range(1, TENTATIVAS_POR_NOTA + 1):
+        try:
+            return extrair(texto, modelo)
+        except Exception as exc:
+            passageiro = getattr(exc, "code", None) in ERROS_PASSAGEIROS
+            cota_do_dia = "PerDay" in str(exc)  # só volta no dia seguinte
+            if not passageiro or cota_do_dia or tentativa == TENTATIVAS_POR_NOTA:
+                raise
+            espera = ESPERA_INICIAL_SEGUNDOS * tentativa
+            print(f"{modelo} sobrecarregado; nova tentativa em {espera} s", file=sys.stderr)
+            time.sleep(espera)
+    raise AssertionError("inalcançável")
+
+
+def carregar_modelo_local(modelo: str) -> None:
+    """Carrega o modelo na memória do Ollama antes de medir.
+
+    A primeira carga pode passar do tempo máximo e contaria como falha do modelo.
+    """
+    try:
+        httpx.post(
+            f"{settings.ollama_url}/api/generate",
+            json={"model": modelo},
+            timeout=TEMPO_PARA_CARREGAR_SEGUNDOS,
+        )
+    except httpx.HTTPError as exc:  # a avaliação mostra a falha em cada nota
+        print(f"Não foi possível carregar {modelo}: {exc}", file=sys.stderr)
 
 
 def avaliar_modelo(notas: list[dict[str, Any]], modelo: str) -> dict[str, Any]:
@@ -35,11 +76,14 @@ def avaliar_modelo(notas: list[dict[str, Any]], modelo: str) -> dict[str, Any]:
     tempos: list[float] = []
     custos: list[Decimal] = []
 
+    if "gemini" not in modelo.lower():
+        carregar_modelo_local(modelo)
+
     for indice, item in enumerate(notas):
         if indice > 0 and "gemini" in modelo.lower():
             time.sleep(settings.pausa_gemini_segundos)  # respeita o limite gratuito por minuto
         try:
-            resultado = extrair(item["texto"], modelo)
+            resultado = _extrair_com_espera(item["texto"], modelo)
         except Exception as exc:  # uma chamada com falha não pode derrubar a avaliação
             falhas += 1
             print(f"Falha em {item['id']} com {modelo}: {exc}", file=sys.stderr)

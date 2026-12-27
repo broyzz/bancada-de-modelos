@@ -14,7 +14,7 @@ Funciona com o **Gemini** (nuvem, camada gratuita) e com o **Ollama** (modelos l
 
 Equipes escolhem o modelo de IA pela fama e podem pagar caro sem saber se um menor bastaria. Aqui, todos recebem a mesma tarefa: extrair fornecedor, CNPJ, data e valor de uma nota fiscal. A resposta é validada e medida do mesmo jeito para cada um.
 
-**Situação:** a API e a avaliação estão prontas e testadas com modelos simulados. A comparação com modelos reais **ainda não foi feita**, por isso não há números aqui.
+**Situação:** a API e a avaliação estão prontas. O modelo local `gemma3:1b` já foi medido, e os números estão em [Avaliação](#avaliação). A medição do Gemini **ainda falta**, por causa dos limites da camada gratuita.
 
 ## Como funciona
 
@@ -52,6 +52,13 @@ O `start.py` instala as dependências, cria o arquivo `.env`, mostra o que falta
 |-------|-------------|
 | Gemini | Crie uma chave no [Google AI Studio](https://aistudio.google.com/apikey) e coloque em `GEMINI_API_KEY` no `.env` |
 | Ollama | Instale o [Ollama](https://ollama.com), rode `ollama pull gemma3:1b` e coloque `MODELO_PADRAO=gemma3:1b` no `.env` |
+
+Se preferir não instalar o Ollama, rode-o no Docker (sem placa NVIDIA, tire o `--gpus all`):
+
+```bash
+docker run -d --name ollama --gpus all -p 127.0.0.1:11434:11434 -v ollama:/root/.ollama ollama/ollama
+docker exec ollama ollama pull gemma3:1b
+```
 
 Com os dois configurados, dá para comparar nuvem e local.
 
@@ -138,7 +145,21 @@ Nomes com `gemini` usam o Gemini. Qualquer outro nome é enviado ao Ollama.
 
 O comando `avaliar` usa as 20 notas fictícias de `data/notas_avaliacao.json` e gera uma tabela com o acerto de cada campo (fornecedor, CNPJ, data e valor), respostas em formato inválido, falhas na chamada, tempo mediano e custo simulado por 100 notas.
 
-> A tabela com resultados de modelos reais ainda será publicada aqui.
+Medido em 27/12/2026, com o Ollama 0.40.26 no Docker e uma GTX 1650. São duas rodadas, porque as respostas do modelo variam:
+
+| Métrica | gemma3:1b, rodada 1 | gemma3:1b, rodada 2 | Gemini |
+| --- | --- | --- | --- |
+| fornecedor | 16/20 | 14/20 | ainda não medido |
+| cnpj | 16/20 | 15/20 | ainda não medido |
+| data | 16/20 | 15/20 | ainda não medido |
+| valor | 16/20 | 15/20 | ainda não medido |
+| formato inválido | 4/20 | 5/20 | ainda não medido |
+| falhas na chamada | 0/20 | 0/20 | ainda não medido |
+| tempo mediano | 3,37 s | 3,49 s | ainda não medido |
+
+- **O modelo local erra mais no formato do que na leitura.** Quando o JSON é válido, os campos quase sempre estão certos. Nas falhas, ele troca o nome das chaves, copia o formato do CNPJ do pedido ou corta o JSON.
+- **Limite gratuito do Gemini:** em 27/12/2026, o `gemini-3.6-flash` aceitava só 20 chamadas por dia. Com uma nova tentativa, as 20 notas já passam disso.
+- **Sobrecarga (503) e limite por minuto (429)** são repetidos até 5 vezes, e a espera não entra no tempo medido.
 
 ## Decisões principais
 
@@ -172,6 +193,7 @@ O comando `avaliar` usa as 20 notas fictícias de `data/notas_avaliacao.json` e 
 | Porta 8001 em uso | `uv run start.py --porta 9000` |
 | Ollama sem resposta | Abra o Ollama e confira com `uv run start.py verificar` |
 | Erro 404 do Ollama | O modelo não foi baixado. Rode `ollama pull gemma3:1b` |
+| Erro 503 do Gemini | Serviço sobrecarregado. A avaliação espera e tenta de novo; na API, repita o pedido |
 | Erro 429 do Gemini | Limite gratuito atingido. Aumente `PAUSA_GEMINI_SEGUNDOS` ou veja seus limites no [AI Studio](https://aistudio.google.com/rate-limit) |
 | Erro de chave inválida | Confira `GEMINI_API_KEY` no `.env` e reinicie |
 
